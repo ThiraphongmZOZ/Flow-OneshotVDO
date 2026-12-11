@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 from _common import SCRIPTS_DIR, resolve_workspace
+from log_episode import upsert_from_episode_dir
 
 
 def run_step(title: str, cmd: list[str]) -> int:
@@ -94,6 +95,10 @@ def main():
     rc = run_step("5. Run QA Check & Build 6-Frame Contact Sheet", [py, str(SCRIPTS_DIR / "qa_check.py"), str(ep_dir), "--workspace", str(ws)])
     if rc == 0:
         mark_tracker_qa_passed(ws, ep_dir)
+        try:
+            upsert_from_episode_dir(ws, ep_dir, status_override="QA_Tech_Passed")
+        except Exception as exc:
+            print(f"[WARN] Could not update EPISODE_LOG.md: {exc}")
         print("\n[TECHNICAL QA PASSED] Inspect qa_contact_sheet.png visually to complete QA Loop.")
     else:
         print("\n[QA FAILED] Inspect qa_report.json and qa_contact_sheet.png, fix issues, and re-run.")

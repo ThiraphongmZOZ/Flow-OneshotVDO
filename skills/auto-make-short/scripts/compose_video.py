@@ -14,6 +14,7 @@ import tempfile
 from pathlib import Path
 
 from _common import load_config, resolve_workspace
+from log_episode import infer_clip_format, upsert_from_episode_dir
 
 
 def run_ffmpeg(args: list[str]) -> None:
@@ -183,17 +184,24 @@ def build_audio_mix(ws: Path, voice_mp3: Path, footage_dir: Path, manifest: dict
 
 def write_publishing_pack(ep_dir: Path, manifest: dict, final_mp4: Path, total_dur: float) -> Path:
     pub = manifest.get("publishing") or {}
+    clip_format = infer_clip_format(manifest)
+    series = manifest.get("series") or {}
     has_ai_media = any((s.get("visual_type") in ("ai_image", "ai_video")) for s in manifest.get("shots", []))
     ai_note = (
         "**Enable AI disclosure label** (YouTube Altered/Synthetic, TikTok AI-generated, Meta AI Info) — clip includes photorealistic Google Flow AI video shots."
         if has_ai_media
         else "Real footage / screen capture only (double-check before posting)."
     )
+    series_line = ""
+    if series and (series.get("name") or series.get("part")):
+        series_line = f"\n- **Series:** `{series.get('name', '-')}` (Part `{series.get('part', '-')}`) | Continuity Hook: {series.get('continuity_hook', '-')}"
     content = f"""# Publishing Pack — {manifest.get('episode_id', ep_dir.name)}
 
 - **Final MP4:** `{final_mp4}`
 - **Duration:** `{total_dur:.2f}s` (`1080×1920`, H.264, `yuv420p`, AAC, watermark-free)
-- **Pillar:** `{manifest.get('pillar', '')}`
+- **Clip Format:** `{clip_format}`
+- **Pillar:** `{manifest.get('pillar', '')}`{series_line}
+- **Summary Note:** {manifest.get('summary_note', '-')}
 - **AI Disclosure:** {ai_note}
 
 ---
@@ -204,12 +212,15 @@ def write_publishing_pack(ep_dir: Path, manifest: dict, final_mp4: Path, total_d
 - **Pinned Comment:**
   > {pub.get('yt_pinned_comment', '')}
 
-## 2. TikTok
+## 2. TikTok & Affiliate Pack
 - **Caption:**
   > {pub.get('tiktok_caption', '')}
 - **Pinned Comment:**
   > {pub.get('tiktok_pinned_comment', '')}
 - **Affiliate Product:** `{pub.get('affiliate_product', '-')}`
+- **Product Link (URL):** {pub.get('affiliate_url') or '-'}
+- **Price / Promo:** `{pub.get('affiliate_price', '-')}`
+- **Key Selling Point (USP):** {pub.get('affiliate_usp', '-')}
 - **Shop Search:** `{pub.get('affiliate_search', '-')}`
 """
     out = ep_dir / "publishing_pack.md"
@@ -296,7 +307,8 @@ def main():
 
     pub_path = write_publishing_pack(ep_dir, manifest, final_mp4, total_dur)
     update_tracker_csv(ws, manifest, total_dur)
-    print(f"Rendered: {final_mp4} ({final_mp4.stat().st_size / (1024*1024):.2f} MB) | Pack: {pub_path}")
+    log_path = upsert_from_episode_dir(ws, ep_dir, status_override="Rendered_Pending_QA")
+    print(f"Rendered: {final_mp4} ({final_mp4.stat().st_size / (1024*1024):.2f} MB) | Pack: {pub_path} | Log: {log_path}")
 
 
 if __name__ == "__main__":

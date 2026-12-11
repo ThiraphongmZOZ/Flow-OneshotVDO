@@ -3,7 +3,7 @@
 **End-to-End Automated Vertical Video Studio (YouTube Shorts & TikTok — 9:16, 1080×1920)**  
 Agent Skill + Antigravity Plugin + Portable Python/FFmpeg Production Engine
 
-ส่งแค่ **"หัวข้อ"** ให้ AI Agent แล้วปล่อยให้ระบบรันครบวงจรตั้งแต่: **วิจัยข้อมูล → เขียนสคริปต์ H.C.B.R. → เจนเสียงพากย์ธรรมชาติฟรีผ่าน Google Flow (`flow_voice_preview`) → เจนวิดีโอ AI 9:16 ผ่าน `flow-mcp` + ตัดฟุตเทจจริง 3–4 วิ (`yt-dlp`) → เรนเดอร์ซับไทยคมชัดไร้สระลอย (`Chrome RGBA`) → ตัดต่อมิกซ์เสียง FFmpeg → วนลูป QA ตรวจภาพจริง 6 เฟรมสูงสุด 3 รอบ** จนได้ไฟล์ `.mp4` พร้อมโพสต์!
+ส่งแค่ **"หัวข้อ"** ให้ AI Agent แล้วระบบจะ **ถามประเภทคลิปที่ต้องการก่อนเริ่ม** (คลิปสั้นทั่วไป / YouTube Shorts หลายซีนต่อเนื่อง / TikTok ปักตะกร้าพร้อมขอลิงก์สินค้าอัตโนมัติ) จากนั้นรันครบวงจรตั้งแต่: **วิจัยข้อมูล → เขียนสคริปต์ → เจนเสียงพากย์ธรรมชาติฟรีผ่าน Google Flow (`flow_voice_preview`) → เจนวิดีโอ AI 9:16 ผ่าน `flow-mcp` + ตัดฟุตเทจจริง 3–4 วิ (`yt-dlp`) → เรนเดอร์ซับไทยคมชัดไร้สระลอย (`Chrome RGBA`) → ตัดต่อมิกซ์เสียง FFmpeg → วนลูป QA ตรวจภาพจริง 6 เฟรมสูงสุด 3 รอบ → บันทึกประวัติแยกหมวดหมู่ลง `EPISODE_LOG.md`** จนได้ไฟล์ `.mp4` พร้อมโพสต์!
 
 ---
 
@@ -11,18 +11,21 @@ Agent Skill + Antigravity Plugin + Portable Python/FFmpeg Production Engine
 
 ```mermaid
 flowchart LR
-    A["1. Topic Input"] --> B["2. Fact-Check & H.C.B.R. Manifest"]
-    B --> C["3. Natural Voice (Google Flow Voice / Gemini TTS)"]
-    B --> D["4. Real Moving Video (Flow MCP + yt-dlp + Screen Video)"]
-    C --> E["5. Chrome Headless RGBA Subtitles (Thai Safe Zone)"]
-    D --> F["6. FFmpeg Compose + Ambient/BGM/SFX Mix"]
+    A["1. Topic Command"] --> A2{"2. Interactive Intake\n(Format + Product Link?)"}
+    A2 --> B["3. Fact-Check & Manifest"]
+    B --> C["4. Natural Voice (Flow Voice / Gemini TTS)"]
+    B --> D["5. Real Moving Video (Flow MCP + yt-dlp + Screen)"]
+    C --> E["6. Chrome RGBA Subtitles (Thai Safe Zone)"]
+    D --> F["7. FFmpeg Compose + Ambient/BGM/SFX Mix"]
     E --> F
-    F --> G["7. 3-Round QA Loop (ffprobe + 6-Frame Visual Audit)"]
+    F --> G["8. 3-Round QA Loop (ffprobe + 6-Frame Audit)"]
     G -- "Fix & Re-render" --> B
-    G -- "PASS" --> H["8. 1080x1920 MP4 + Publishing Pack"]
+    G -- "PASS" --> H["9. MP4 + Publishing Pack + EPISODE_LOG.md"]
 ```
 
 ### จุดเด่นหลัก (Key Highlights)
+- **Interactive Clip-Format Intake + Affiliate Link Gate:** แค่พิมพ์ `/auto-make-short <หัวข้อ>` ระบบจะถามก่อนว่าต้องการทำ **คลิปสั้นทั่วไป**, **YouTube Shorts หลายซีนต่อเนื่อง**, **TikTok ปักตะกร้า** หรือ **กำหนดเอง** — และถ้าเลือก **TikTok ปักตะกร้า** แต่ยังไม่ได้แนบลิงก์สินค้า ระบบจะขอลิงก์สินค้าก่อนเขียนสคริปต์และดึงรายละเอียดจริงมาใส่แพ็กปักตะกร้าให้อัตโนมัติ
+- **Continuous Categorized `EPISODE_LOG.md`:** บันทึกประวัติทุกคลิปแยกตามประเภทคลิปพร้อมโน้ตสั้นๆ ลิงก์สินค้า และสถานะลง `01_BRANDING_AND_PLAN/EPISODE_LOG.md` อัตโนมัติทุกตอน เพื่อเช็กไม่ให้หัวข้อซ้ำและวางแผนซีรีส์ต่อได้ทันที
 - **100% Real Moving Video (No Slideshows):** ผสมวิดีโอ AI 9:16 จาก Google Flow (`Omni 1.2 Flash` / `Veo 3.1`) กับฟุตเทจเดโมสินค้าจริง 3–5 วิ (`yt-dlp` ปิดเสียงเดิม + ปรับสีตามหลัก Fair Use) และ `screen_video` อัดหน้าเว็บเลื่อนจริง
 - **Free Natural Voiceover (Zero API Key):** ใช้ `flow_voice_preview` + `stitch_flow_voices.py` ดึงเสียง Gemini Native TTS (`audio/wav` แท้) จากสมาชิก Google Flow ทีละบรรทัดโดยไม่เสียเครดิตเจนวิดีโอ (พร้อมรองรับ Gemini 2.5 Flash TTS API, นำเข้า `.wav` จาก Google AI Studio, หรือ `edge-tts` สำรอง)
 - **Flawless Thai/Unicode Subtitles:** เรนเดอร์ซับไตเติลโปร่งใส `1080×1920 RGBA` ด้วย Chrome Headless + ฟอนต์ `Kanit-ExtraBold` หมดปัญหาวรรณยุกต์/สระไทยซ้อน พร้อมไฮไลต์คำสำคัญและกรอบ Safe Zone ร่วมของ YouTube Shorts + TikTok
@@ -109,23 +112,30 @@ npx skills add calesthio/generative-media-skills --skill social-short-production
 
 ## Usage / วิธีสั่งงาน Agent
 
-เปิด Workspace ที่สร้างไว้ (เช่น `./my-shorts-studio`) ใน Antigravity หรือ AI Agent ของคุณ แล้วส่งแค่หัวข้อ:
+เปิด Workspace ที่สร้างไว้ (เช่น `./my-shorts-studio`) ใน Antigravity หรือ AI Agent ของคุณ แล้วสั่งได้เลย:
 
-- **โหมด A (Hybrid — แกดเจ็ต / ทริค AI + ฟุตเทจเดโมจริง):**
-  > `ทำคลิปเรื่อง: ปลั๊กไฟอัจฉริยะวัดค่าไฟ (ใช้ flow-mcp เจนช็อตฮีโร่ + เสียงไทยจาก Google Flow + เดโมจริง)`
-- **โหมด B (อนิเมชันสั้นต่อเนื่องจาก Google Flow):**
-  > `สร้างอนิเมชันสั้น 35 วินาที (9:16) เรื่องทำไมยางรถยนต์ไร้ลมยังไม่วิ่งเต็มถนน โดยแตก Shot List 4–5 ช็อตให้ดูก่อน`
+- **สั่งแบบโยนแค่หัวข้อ (ให้ Agent ถามเลือกประเภทคลิปให้อัตโนมัติ):**
+  > `/auto-make-short ปลั๊กไฟอัจฉริยะวัดค่าไฟเรียลไทม์`
+  *(Agent จะถามทันทีว่าจะทำเป็น คลิปสั้นทั่วไป / YT Shorts หลายซีนต่อเนื่อง / TikTok ปักตะกร้า — และถ้าเลือกปักตะกร้าจะขอลิงก์สินค้าก่อนลงมือ)*
+- **สั่งตรงแบบระบุประเภทพร้อมลิงก์ (ข้ามคำถาม เริ่มผลิตทันที):**
+  > `/auto-make-short ทำคลิป TikTok ปักตะกร้า เรื่องเครื่องดูดฝุ่นจิ๋วเป่าคีย์บอร์ด ลิงก์สินค้า https://...`
+- **สั่งแบบซีรีส์ YouTube Shorts หลายซีนต่อเนื่อง:**
+  > `/auto-make-short ทำคลิป YouTube Shorts หลายซีนต่อเนื่อง เรื่องทำไมยางรถยนต์ไร้ลมยังไม่วิ่งเต็มถนน`
 
 ### คำสั่ง CLI สำหรับรันเองโดยตรง
 ```bash
-# เปิดตอนใหม่
-python skills/auto-make-short/scripts/new_episode.py EP01 Smart_Plug --workspace ./my-shorts-studio
+# เปิดตอนใหม่พร้อมระบุประเภทคลิป (และลิงก์สินค้าถ้าเป็น tiktok_affiliate)
+python skills/auto-make-short/scripts/new_episode.py EP01 Smart_Plug --workspace ./my-shorts-studio --format tiktok_affiliate --product-url "https://..."
 
 # รวมเสียงธรรมชาติทีละบรรทัดจาก Google Flow (flow_voice_preview)
 python skills/auto-make-short/scripts/stitch_flow_voices.py ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --speed 1.20
 
-# รันตัดฟุตเทจ -> เรนเดอร์ซับ -> ตัดต่อ MP4 -> ตรวจ QA Contact Sheet
+# รันตัดฟุตเทจ -> เรนเดอร์ซับ -> ตัดต่อ MP4 -> อัปเดต EPISODE_LOG.md -> ตรวจ QA Contact Sheet
 python skills/auto-make-short/scripts/run_episode.py ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio --skip-voice
+
+# ดูหรืออัปเดตประวัติการผลิตแยกตามประเภทคลิป (EPISODE_LOG.md)
+python skills/auto-make-short/scripts/log_episode.py --workspace ./my-shorts-studio --list
+python skills/auto-make-short/scripts/log_episode.py ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio --status Ready_To_Publish --note "Hook ปัญหาค่าไฟ + เดโมจริง ผ่าน QA"
 ```
 
 ---
@@ -138,10 +148,10 @@ Flow-OneshotVDO/
 ├── assets/logo.svg                          # Square high-contrast plugin logo
 ├── rules/AGENTS.md                          # Always-on production quality rules
 ├── skills/auto-make-short/
-│   ├── SKILL.md                             # Main 8-stage Auto Factory & QA Loop runbook
-│   ├── references/                          # Production rules, Fair Use/AI policy, QA checklist, manifest schema
-│   └── scripts/                             # Cross-platform Python + FFmpeg + Chrome RGBA pipeline
-├── templates/                               # Script template, Content Tracker CSV, offline Studio Dashboard
+│   ├── SKILL.md                             # Main 8-stage Auto Factory + Interactive Intake & QA Loop
+│   ├── references/                          # Clip formats, production rules, Fair Use/AI policy, QA checklist, schema
+│   └── scripts/                             # Cross-platform Python + FFmpeg + Chrome RGBA + EPISODE_LOG pipeline
+├── templates/                               # Script template, EPISODE_LOG.md, Content Tracker CSV, offline Studio Dashboard
 ├── examples/sample_manifest.json            # Example manifest.json
 └── LICENSE                                  # MIT License
 ```

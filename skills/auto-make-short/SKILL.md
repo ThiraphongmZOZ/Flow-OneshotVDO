@@ -1,38 +1,47 @@
 ---
 name: auto-make-short
 description: >-
-  End-to-end automated vertical video studio (YouTube Shorts & TikTok, 9:16 1080x1920) combining
-  Google Flow MCP (Omni 1.2 Flash / Veo 3.1 + natural Flow Voice via flow_voice_preview),
-  real yt-dlp 3-4s Fair Use clips, scrolling live web screen-videos, Chrome Headless RGBA subtitles
-  (perfect Thai/Unicode vowel & tone-mark shaping), FFmpeg audio mixing, and a 3-round visual QA loop.
-  Activate whenever the user gives a topic or asks to auto-produce a short vertical video or AI animation.
+  End-to-end automated vertical video studio (YouTube Shorts & TikTok, 9:16 1080x1920) with interactive
+  clip-format intake (Standard Short, YouTube Shorts Multi-Scene Continuous Series, TikTok Shop Affiliate
+  with automatic product-link prompt), continuous categorized EPISODE_LOG.md tracking, Google Flow MCP
+  (Omni 1.2 Flash / Veo 3.1 + natural Flow Voice via flow_voice_preview), real yt-dlp 3-4s Fair Use clips,
+  Chrome Headless RGBA Thai/Unicode subtitles, FFmpeg audio mixing, and a 3-round visual QA loop.
+  Activate whenever the user gives a topic, runs /auto-make-short, or asks to auto-produce a short vertical video.
 ---
 
 # Auto Make Short — End-to-End Automated Vertical Video Factory
 
-Take a single topic from the user and produce a QA-verified `1080×1920` (9:16) `.mp4` video ready for **YouTube Shorts** and **TikTok**, complete with natural voiceover, synced subtitles, ambient audio/BGM/SFX, publishing pack, and raw per-shot assets.
+Take a single topic from the user, interactively confirm the clip format (and product link for TikTok Affiliate), produce a QA-verified `1080×1920` (9:16) `.mp4` video, and continuously record every produced topic + short notes in a categorized `EPISODE_LOG.md`.
 
 ## References (Load On Demand)
 
+- Interactive Intake & Clip Format Blueprints (`short_standard`, `yt_shorts_series`, `tiktok_affiliate`, `custom`): [CLIP_FORMATS.md](./references/CLIP_FORMATS.md)
 - Production rules (H.C.B.R., 3–4s pacing, audio levels, Safe Zone, Golden Numbers): [VIDEO_CREATION_RULES.md](./references/VIDEO_CREATION_RULES.md)
 - Copyright Fair Use, AI disclosure labels (YouTube/TikTok/Meta), Affiliate & YPP: [COPYRIGHT_AND_AI_POLICY.md](./references/COPYRIGHT_AND_AI_POLICY.md)
 - Pre-export Quality Gate checklist: [QUALITY_GATE_CHECKLIST.md](./references/QUALITY_GATE_CHECKLIST.md)
 - Complete `manifest.json` schema & examples: [MANIFEST_SCHEMA.md](./references/MANIFEST_SCHEMA.md)
 
-## Production Modes
+---
 
-1. **Mode A — Hybrid Real Footage + Flow Hero Shots** *(Best for Gadgets/Affiliate & AI Tool Tutorials)*
-   - Generate **2–4 hero shots** (Hook, Problem, Tech Visual) via Google Flow (`flow-mcp`).
-   - Slice real product demos or HD B-Roll via `yt-dlp` (`yt_clip` / `stock_video`, 3–4s muted Fair Use) or live scrolling web videos (`screen_video`).
-   - Audio: `audio_mode: "voiceover_mix"` — natural voice via `flow_voice_preview` (or Gemini TTS API) + Flow ambient preserved at `-18 dB` (`keep_ambient_audio: true`).
+## Stage 0A: Interactive Intake & Product Link Gate (MANDATORY BEFORE PRODUCTION)
 
-2. **Mode B — Continuous AI Animation / Storytelling** *(Best for Tech Stories & Character Series)*
-   - Generate **4–6 continuous 9:16 shots** via `flow-mcp` (`flow_character` + `flow_generate` + `flow_wait` + `flow_scenes`).
-   - **1-Shot Language Test Rule:** For non-English spoken dialogue (e.g., Thai), test Shot 1 first. If Flow's native spoken accent is clear, use `audio_mode: "flow_native"` + `./scripts/build_timings_from_clips.py`; otherwise generate visual + ambient SFX in Flow and narrate via `flow_voice_preview` + `./scripts/stitch_flow_voices.py`.
+Whenever the user sends a topic (via `/auto-make-short <topic>` or natural language), follow [CLIP_FORMATS.md](./references/CLIP_FORMATS.md):
+
+1. **Check Clip Format (`clip_format`):**
+   - If the user did **NOT** specify a format yet, **STOP and ask them to pick one** (prefer `ask_question`, or numbered choices):
+     1. **คลิปสั้นทั่วไป (`short_standard`)** *(Recommended)* — 30–40 วิ, Hybrid (Google Flow + ฟุตเทจจริง/อัดจอ) ลงได้ทั้ง YT Shorts & TikTok
+     2. **คลิป YouTube Shorts หลายซีนต่อเนื่อง (`yt_shorts_series`)** — 35–55 วิ, 4–8 ซีนต่อเนื่องจาก Google Flow ล็อกตัวละคร/แสงเดียวกัน
+     3. **คลิป TikTok ปักตะกร้า (`tiktok_affiliate`)** — 25–38 วิ, ปัญหา → เดโมสินค้า → ป้ายราคา/จุดขาย พร้อมแพ็กปักตะกร้า
+     4. **กำหนดเอง (`custom`)** — ระบุสไตล์ ความยาว หรือจำนวนซีนเอง
+   - *Smart Skip:* If the user already named the format in their prompt, skip asking the format.
+2. **Product Link Gate (For `tiktok_affiliate`):**
+   - If `clip_format == "tiktok_affiliate"` AND no product URL (`affiliate_url`) was attached in the prompt, **STOP and ask for the product link** (TikTok Shop / Shopee / Lazada / official product URL, plus optional promo price or USP). Allow the user to reply *"ยังไม่มีลิงก์"* if they want web-researched specs instead.
+3. **Check Past Episode History (Avoid Duplicate Topics):**
+   - Read `<WS>/01_BRANDING_AND_PLAN/EPISODE_LOG.md` (if it exists) before starting Stage 1 so you never repeat a topic accidentally and can maintain series continuity (`Part 1 → Part 2`) for `yt_shorts_series`.
 
 ---
 
-## Stage 0: Bootstrap Workspace & Episode Folder
+## Stage 0B: Bootstrap Workspace & Episode Folder
 
 Let `<SCRIPTS>` be the `scripts/` folder beside this `SKILL.md`, and `<WS>` be the user's current working workspace directory.
 
@@ -40,19 +49,20 @@ Let `<SCRIPTS>` be the `scripts/` folder beside this `SKILL.md`, and `<WS>` be t
    ```bash
    python "<SCRIPTS>/init_studio.py" --workspace "<WS>"
    ```
-   *(Creates `01_BRANDING_AND_PLAN/`, `03_EPISODES/`, `04_SHARED_ASSETS/`, `05_EXPORTS_READY/`, downloads Thai bold fonts `Kanit-ExtraBold` & `IBMPlexSansThai-Bold`, generates `safe_zone_9x16_guide.png`, and synthesizes royalty-free starter SFX/BGM.)*
-2. Allocate the next episode folder:
+   *(Creates studio folders, `EPISODE_LOG.md`, `Content_Tracker.csv`, downloads Thai bold fonts `Kanit-ExtraBold` & `IBMPlexSansThai-Bold`, generates `safe_zone_9x16_guide.png`, and synthesizes starter SFX/BGM.)*
+2. Allocate the next episode folder (pass `--format` and optional `--product-url` / `--title`):
    ```bash
-   python "<SCRIPTS>/new_episode.py" EP01 Short_English_Slug --workspace "<WS>"
+   python "<SCRIPTS>/new_episode.py" EP01 Short_English_Slug --workspace "<WS>" --format short_standard
    ```
+   *(For TikTok Affiliate: add `--format tiktok_affiliate --product-url "https://..."`.)*
 3. If using Google Flow, verify MCP readiness via `flow_status` (`signed_in: true`, `frontend.ok: true`). If not signed in, call `flow_login` (`action: "login"`, `wait: false`), ask the user to sign in once, then call `flow_login` (`action: "save_cookies"`).
 
 ---
 
 ## Stage 1: Research, Fact-Check & Source Discovery
 
-1. Use web search to verify real specs, market prices, and official URLs (never fabricate prices or capabilities).
-2. For Mode A, find real official demo videos in advance:
+1. Verify real specs, prices, and official details via web search (and from `affiliate_url` when `tiktok_affiliate` is chosen — never fabricate prices or capabilities).
+2. For `short_standard` and `tiktok_affiliate`, find real official demo videos in advance:
    ```bash
    yt-dlp --force-ipv4 "ytsearch5:<product or tool demo>" --flat-playlist --print "%(id)s | %(duration)s | %(title)s"
    ```
@@ -60,17 +70,24 @@ Let `<SCRIPTS>` be the `scripts/` folder beside this `SKILL.md`, and `<WS>` be t
 
 ---
 
-## Stage 2: Author H.C.B.R. Script, Storyboard & `manifest.json`
+## Stage 2: Author Script, Storyboard & `manifest.json`
 
-Create inside `<WS>/03_EPISODES/EPxx_Slug/`:
+Create inside `<WS>/03_EPISODES/EPxx_Slug/` tailored to the chosen `clip_format`:
 1. **`voiceover_script.txt`**:
-   - **9–12 lines** (target total **30–42 seconds**).
-   - Keep each line **30–65 characters** (hard max 120 chars for `flow_voice_preview`) so every visual cut stays in the 3–5s Golden retention range.
-   - Start immediately on the Hook at `0.0s` (zero greetings). Avoid platform-specific shopping phrases (e.g., "กดตะกร้าสีเหลือง") inside voiceover audio so one `.mp4` cross-posts cleanly.
+   - `short_standard`: 9–12 lines (30–40s).
+   - `yt_shorts_series`: 4–8 continuous scenes (35–55s).
+   - `tiktok_affiliate`: 7–10 tight conversion lines (25–38s — Pain Hook → Demo Proof → Result/Value).
+   - Keep each line **30–65 characters** (hard max 120 chars for `flow_voice_preview`). Start immediately on the Hook at `0.0s` (zero greetings).
+   - Keep narration cross-platform clean by default (put TikTok basket/pinned-link wording in `publishing_pack.md`, unless the user explicitly chooses `tiktok_only_cta: true`).
 2. **`storyboard.md`**: Human-readable shot table.
-3. **`manifest.json`**: Follow [MANIFEST_SCHEMA.md](./references/MANIFEST_SCHEMA.md). Every shot must be a moving video type (`ai_video`, `yt_clip`, `stock_video`, or `screen_video`) — **never static slides**. Show prices/callouts as floating `visual_cue` badges over moving video.
+3. **`manifest.json`**: Follow [MANIFEST_SCHEMA.md](./references/MANIFEST_SCHEMA.md). Always populate:
+   - `clip_format` (`"short_standard"` | `"yt_shorts_series"` | `"tiktok_affiliate"` | `"custom"`)
+   - `summary_note` (1 concise Thai/English line summarizing the angle, production mix, and key hook for `EPISODE_LOG.md`)
+   - `series` (for `yt_shorts_series`: `{"name": "...", "part": 1, "continuity_hook": "..."}`)
+   - `publishing.affiliate_url`, `affiliate_product`, `affiliate_price`, `affiliate_usp` (for `tiktok_affiliate`)
+   - Every shot must be a moving video type (`ai_video`, `yt_clip`, `stock_video`, or `screen_video`) — **never static slides**.
 
-*Credit Safety Note:* When queuing more than 4 Flow video generations, briefly confirm the Shot List with the user unless they asked to run fully unattended.
+*Credit Safety Note:* When queuing more than 4 Flow video generations (common in `yt_shorts_series`), briefly confirm the Shot List with the user unless they asked to run fully unattended.
 
 ---
 
@@ -91,8 +108,8 @@ Choose the best available natural voice engine:
    ```bash
    python "<SCRIPTS>/generate_voice_srt.py" "<WS>/03_EPISODES/EPxx_Slug/voiceover_script.txt" --engine gemini --workspace "<WS>"
    ```
-3. **Alternative B — Mode B `flow_native` (Speech embedded inside Flow clips):**
-   Run after Stage 4 downloads all Flow clips:
+3. **Alternative B — `yt_shorts_series` with `flow_native` (Speech embedded inside Flow clips):**
+   Run the 1-shot accent check first; if clear, run after Stage 4 downloads all Flow clips:
    ```bash
    python "<SCRIPTS>/build_timings_from_clips.py" "<WS>/03_EPISODES/EPxx_Slug"
    ```
@@ -103,8 +120,9 @@ Choose the best available natural voice engine:
 
 ## Stage 4: Acquire 100% Real Moving Video Assets
 
-1. **Google Flow Hero Shots (`ai_video`):**
+1. **Google Flow Shots (`ai_video`):**
    - Open or create a Flow project (`flow_projects` / `flow_new_project`). Wait until `flow_status` reports `lview_registry` bound (`page_ready: true`) before submitting.
+   - For `yt_shorts_series`, lock the character/style first (`flow_character`) and chain consistent lighting/framing/wardrobe across scenes (`flow_generate` → `flow_wait` → optional `flow_scenes`).
    - Queue each shot with `flow_generate` (`mode: "video"`, `aspect: "9:16"`, `count: 1`, `model: "Omni 1.2 Flash"` or `"Veo 3.1 - Lite"`, `download: true`), wait with `flow_wait`, and copy downloaded `.mp4` files to `03_EPISODES/EPxx_Slug/01_raw_footage/shot_XX.mp4`.
    - Always prompt for **clean top 15% and bottom 28% breathing room** and **no text/watermarks**.
 2. **Real Demo / Stock / Screen-Video Shots (`yt_clip`, `stock_video`, `screen_video`):**
@@ -116,14 +134,15 @@ Choose the best available natural voice engine:
 
 ## Stage 5 & 6: Thai RGBA Overlays, FFmpeg Compose & Publishing Pack
 
-Run the deterministic pipeline (overlays → video compose + Flow ambient/BGM/SFX mix → QA check):
+Run the deterministic pipeline (overlays → video compose + Flow ambient/BGM/SFX mix → publishing pack → auto-log to `EPISODE_LOG.md` → QA check):
 ```bash
 python "<SCRIPTS>/run_episode.py" "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>" --skip-voice --skip-assets
 ```
 Outputs:
 - `<WS>/05_EXPORTS_READY/To_Publish/EPxx_Slug_FINAL.mp4` (`1080×1920`, H.264, `yuv420p`, AAC)
-- `<WS>/03_EPISODES/EPxx_Slug/publishing_pack.md` (titles, captions, pinned comments, AI disclosure reminder)
+- `<WS>/03_EPISODES/EPxx_Slug/publishing_pack.md` (titles, captions, pinned comments, affiliate link/price pack, AI disclosure reminder)
 - `<WS>/03_EPISODES/EPxx_Slug/qa_report.json` & `qa_contact_sheet.png`
+- Updated `<WS>/01_BRANDING_AND_PLAN/EPISODE_LOG.md` & `Content_Tracker.csv`
 
 ---
 
@@ -132,13 +151,18 @@ Outputs:
 1. Verify `qa_report.json` shows `"passed_technical": true` and `"static_image_shots": []`.
 2. **Mandatory Visual Inspection:** Open `qa_contact_sheet.png` with `read_file` and inspect all 6 frames:
    - Every frame shows crisp, on-topic moving video (no blank white frames, unrelated talking heads, or garbled AI text).
+   - For `yt_shorts_series`: verify character face, outfit, and lighting continuity across frames.
    - Thai/Unicode vowels and tone marks render cleanly with zero clipping.
-   - Hook headline, subtitles, and badges stay strictly inside the green Safe Zone (clear of red YouTube/TikTok UI danger bands).
-   - No awkward 3-line subtitle orphans.
+   - Hook headline, subtitles, and price/feature badges stay strictly inside the green Safe Zone.
 3. If any issue appears: fix the specific root cause (`manifest.json` timestamp/query/subtitle, voice speed, or regenerate only the failing shot), re-run affected stages + `qa_check.py`, and re-inspect `qa_contact_sheet.png` (up to 3 rounds).
 
 ---
 
-## Stage 8: Deliver & Log
+## Stage 8: Deliver & Update Continuous Episode Log
 
-Update `<WS>/01_BRANDING_AND_PLAN/Content_Tracker.csv` status to `Ready_To_Publish` and present clickable links to the final `.mp4`, `qa_contact_sheet.png`, `publishing_pack.md`, and raw per-shot assets directory.
+1. Finalize the continuous categorized log (`01_BRANDING_AND_PLAN/EPISODE_LOG.md`) with a crisp 1-line summary note and `Ready_To_Publish` status:
+   ```bash
+   python "<SCRIPTS>/log_episode.py" "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>" --status Ready_To_Publish --note "<short summary of topic, angle & production mix>"
+   ```
+2. Update `<WS>/01_BRANDING_AND_PLAN/Content_Tracker.csv` status to `Ready_To_Publish`.
+3. Present clickable links to the final `.mp4`, `qa_contact_sheet.png`, `publishing_pack.md`, `EPISODE_LOG.md`, and raw per-shot assets directory.

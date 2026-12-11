@@ -1,9 +1,12 @@
 {
   "episode_id": "EP01",
   "title": "Turn 100-Page PDFs into Free Podcasts with NotebookLM",
+  "clip_format": "short_standard",
   "pillar": "2_AI_Trick",
+  "summary_note": "คลิปสั้น Hybrid: โชว์ปัญหาอ่าน PDF ยาวๆ + เดโมหน้าเว็บ NotebookLM จริง + เสียงพากย์จาก Google Flow",
   "reference_url": "https://notebooklm.google.com",
   "audio_mode": "voiceover_mix",
+  "tiktok_only_cta": false,
   "hook_headline": "เปลี่ยน PDF ร้อยหน้า\nเป็นพอดแคสต์ฟรี!",
   "hook_headline_until_sec": 4.2,
   "bgm": "04_SHARED_ASSETS/BGM/tech_pulse_default.wav",
@@ -15,6 +18,9 @@
     "tiktok_caption": "ขี้เกียจอ่าน PDF ยาวๆ ใช้ตัวนี้เลยครับ NotebookLM ของฟรีจาก Google โยนไฟล์ลงไป ทำเป็นพอดแคสต์ 2 พิธีกรคุยสรุปให้ฟัง! #ทริคAI #NotebookLM #ไอทีน่ารู้",
     "tiktok_pinned_comment": "ชื่อเว็บ notebooklm.google.com ใช้ฟรีทั้งคอมและมือถือเลยครับ",
     "affiliate_product": "-",
+    "affiliate_url": "",
+    "affiliate_price": "-",
+    "affiliate_usp": "-",
     "affiliate_search": "-"
   },
   "shots": [

@@ -15,6 +15,7 @@ from pathlib import Path
 import requests
 
 from _common import REPO_ROOT, SCRIPTS_DIR
+from log_episode import ensure_episode_log
 
 FONT_URLS = {
     "Kanit-ExtraBold.ttf": "https://github.com/google/fonts/raw/main/ofl/kanit/Kanit-ExtraBold.ttf",
@@ -93,6 +94,9 @@ def main():
                 encoding="utf-8",
             )
             print("  [OK] Created 01_BRANDING_AND_PLAN/Content_Tracker.csv")
+
+    log_path = ensure_episode_log(ws)
+    print(f"  [OK] Ready: 01_BRANDING_AND_PLAN/{log_path.name}")
 
     if not args.skip_fonts:
         download_fonts(ws / "04_SHARED_ASSETS" / "Brand_Kit" / "fonts")
