@@ -103,6 +103,9 @@ def print_config_summary(ws: Path, cfg: dict) -> None:
     print(f"  6. เสียงพากย์ Flow (0 เครดิต)     : {v.get('flow_voice', 'voices/achird')} | ความเร็ว {v.get('flow_stitch_speed', 1.20)}x")
     print(f"  7. Gemini TTS API Key (เสริม)     : {mask_secret(v.get('gemini_api_key', ''))}")
     print(f"  8. Pexels / Pixabay Key (เสริม)   : {mask_secret(vs.get('pexels_api_key', ''))} / {mask_secret(vs.get('pixabay_api_key', ''))}")
+    yt = cfg.get("youtube_upload", {})
+    yt_state = "เปิดใช้งาน" if yt.get("enabled") else "ปิดอยู่ (สั่งอัปเองหรือเปิดใน config ได้)"
+    print(f"  9. YouTube Shorts Auto-Upload     : {yt_state} | mode={yt.get('mode', 'api')} (fallback={yt.get('fallback_to_browser', True)}) | privacy={yt.get('default_privacy', 'public')}")
     print("=" * 68)
 
 
@@ -181,6 +184,26 @@ def run_doctor(ws: Path) -> int:
         warn("flow-mcp login", f"พบ {flow_bin} แต่ยังไม่พบ cookies.json — รัน flow-mcp login หรือเรียก flow_login 1 ครั้ง")
     else:
         warn("flow-mcp (Optional/Rec.)", "ยังไม่พบใน PATH — ติดตั้งด้วย: npm install -g @flow-mcp/cli@latest && flow-mcp login")
+
+    # 4b. YouTube Auto-Upload readiness (advisory)
+    yt_cfg = cfg.get("youtube_upload", {})
+    yt_enabled = bool(yt_cfg.get("enabled", False))
+    try:
+        importlib.import_module("googleapiclient")
+        importlib.import_module("google_auth_oauthlib")
+        has_yt_libs = True
+    except ImportError:
+        has_yt_libs = False
+    secret_p = ws / yt_cfg.get("client_secret_file", "youtube_client_secret.json")
+    token_p = ws / yt_cfg.get("token_file", "youtube_token.json")
+    if has_yt_libs and token_p.exists():
+        ok("YouTube Data API v3", f"libs installed + token ready ({token_p.name})")
+    elif has_yt_libs and secret_p.exists():
+        warn("YouTube OAuth login", f'พบ {secret_p.name} แล้ว — รัน: python "{SCRIPTS_DIR / "upload_youtube.py"}" auth --workspace "{ws}"')
+    elif yt_enabled and yt_cfg.get("mode", "api") == "api":
+        warn("YouTube Auto-Upload", "เปิดใช้งานโหมด API แต่ยังไม่พบ youtube_client_secret.json (จะสลับไป Browser Studio Fallback อัตโนมัติ หรือดู YOUTUBE_UPLOAD.md)")
+    else:
+        ok("YouTube Auto-Upload", "พร้อมใช้แบบ Browser Fallback (หรือตั้งค่า API v3 ใน YOUTUBE_UPLOAD.md)")
 
     # 5. Workspace readiness
     print("-" * 68)
@@ -270,8 +293,8 @@ def run_interactive_wizard(ws: Path) -> int:
     cfg["voice"]["flow_stitch_speed"] = ask_float("  ความเร็วเสียงพากย์สาย Shorts (แนะนำ 1.15 - 1.25)", cur_speed, 0.8, 1.5)
 
     # 6. Optional API keys
-    print("\n[6/6] API Keys เสริม (ไม่จำเป็นต้องใส่ — กด Enter ข้ามได้หมด ระบบใช้โหมดฟรีได้ 100%):")
-    g_key = ask("  Gemini API Key (สำหรับ TTS API เสริม ถ้าไม่ใช้ Flow Voice)", "")
+    print("\n[6/7] API Keys เสริม (ไม่จำเป็นต้องใส่ — กด Enter ข้ามได้หมด ระบบใช้โหมดฟรีได้ 100%):")
+    g_key = ask("  Gemini API Key (สำหรับเสียงพากย์ไทยธรรมชาติ Gemini 2.5 Flash TTS ฟรี)", "")
     if g_key:
         cfg["voice"]["gemini_api_key"] = g_key
     p_key = ask("  Pexels API Key (สำหรับโหลด Stock Video 4K ฟรี)", "")
@@ -280,6 +303,18 @@ def run_interactive_wizard(ws: Path) -> int:
     px_key = ask("  Pixabay API Key (สำหรับโหลด Stock Video ฟรี)", "")
     if px_key:
         cfg.setdefault("visual_sources", {})["pixabay_api_key"] = px_key
+
+    # 7. YouTube Shorts Auto-Upload
+    yt = cfg.setdefault("youtube_upload", {})
+    print("\n[7/7] อัปโหลด YouTube Shorts อัตโนมัติหลังผ่าน QA (API v3 เป็นหลัก + Browser Studio สำรอง):")
+    yt_en = ask("  เปิดอัปโหลด YouTube Shorts อัตโนมัติไหม? (y/n)", "y" if yt.get("enabled") else "n")
+    yt["enabled"] = yt_en.lower() in ("y", "yes", "1", "true", "on")
+    if yt["enabled"]:
+        m_pick = ask("  โหมดหลัก: 1) api (YouTube Data API v3 + สลับ Browser อัตโนมัติ)  2) browser (หน้าเว็บ Studio)", "2" if yt.get("mode") == "browser" else "1")
+        yt["mode"] = "browser" if m_pick in ("2", "browser") else "api"
+        yt["fallback_to_browser"] = True
+        pr_pick = ask("  สถานะคลิปเริ่มต้น: 1) public (ลงทันทีหลังผ่าน QA)  2) unlisted  3) private", "1" if yt.get("default_privacy", "public") == "public" else ("2" if yt.get("default_privacy") == "unlisted" else "3"))
+        yt["default_privacy"] = {"1": "public", "2": "unlisted", "3": "private"}.get(pr_pick, pr_pick if pr_pick in ("public", "unlisted", "private") else "public")
 
     saved = save_config(ws, cfg)
     print(f"\n[OK] บันทึกการตั้งค่าเรียบร้อย -> {saved}\n")
@@ -303,6 +338,9 @@ def main():
     parser.add_argument("--gemini-key", default=None, help="Optional Gemini API key")
     parser.add_argument("--pexels-key", default=None, help="Optional Pexels API key")
     parser.add_argument("--pixabay-key", default=None, help="Optional Pixabay API key")
+    parser.add_argument("--yt-upload", choices=["on", "off"], default=None, help="Enable or disable YouTube Shorts auto-upload")
+    parser.add_argument("--yt-mode", choices=["api", "browser"], default=None, help="YouTube upload primary mode")
+    parser.add_argument("--yt-privacy", choices=["public", "unlisted", "private"], default=None, help="Default YouTube upload privacy")
     args = parser.parse_args()
 
     ws = resolve_workspace(args.workspace)
@@ -316,7 +354,11 @@ def main():
 
     has_flags = any(
         x is not None
-        for x in (args.plan, args.profile, args.daily_limit, args.monthly_limit, args.voice, args.speed, args.handle, args.gemini_key, args.pexels_key, args.pixabay_key)
+        for x in (
+            args.plan, args.profile, args.daily_limit, args.monthly_limit,
+            args.voice, args.speed, args.handle, args.gemini_key, args.pexels_key, args.pixabay_key,
+            args.yt_upload, args.yt_mode, args.yt_privacy,
+        )
     )
     if args.quick or has_flags:
         cfg = load_config(ws)
@@ -340,6 +382,12 @@ def main():
             cfg.setdefault("visual_sources", {})["pexels_api_key"] = args.pexels_key
         if args.pixabay_key is not None:
             cfg.setdefault("visual_sources", {})["pixabay_api_key"] = args.pixabay_key
+        if args.yt_upload is not None:
+            cfg.setdefault("youtube_upload", {})["enabled"] = (args.yt_upload == "on")
+        if args.yt_mode is not None:
+            cfg.setdefault("youtube_upload", {})["mode"] = args.yt_mode
+        if args.yt_privacy is not None:
+            cfg.setdefault("youtube_upload", {})["default_privacy"] = args.yt_privacy
         saved = save_config(ws, cfg)
         print(f"[OK] Saved config -> {saved}")
         print_config_summary(ws, cfg)

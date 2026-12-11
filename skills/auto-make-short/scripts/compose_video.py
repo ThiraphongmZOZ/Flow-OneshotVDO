@@ -213,7 +213,11 @@ def write_publishing_pack(ws: Path, ep_dir: Path, manifest: dict, final_mp4: Pat
 ## 1. YouTube Shorts
 - **Title:** `{pub.get('yt_title', manifest.get('title', '') + ' #shorts')}`
 - **Alt Title:** `{pub.get('yt_title_alt', '')}`
-- **Pinned Comment:**
+- **Description:**
+  > {pub.get('yt_description') or pub.get('tiktok_caption') or manifest.get('title', '')}
+- **Tags:** `{', '.join(pub.get('yt_tags') or []) or '(auto-extracted from hashtags)'}`
+- **Category / Default Privacy:** `{pub.get('yt_category_id', '28')}` / `{pub.get('yt_privacy', 'public')}`
+- **Pinned / First Comment:**
   > {pub.get('yt_pinned_comment', '')}
 
 ## 2. TikTok & Affiliate Pack

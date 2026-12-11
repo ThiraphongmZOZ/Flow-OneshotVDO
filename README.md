@@ -15,6 +15,7 @@ flowchart LR
     F --> G["6. 3-Round Visual QA Loop"]
     G -- "0-cr Fix First" --> F
     G -- "PASS" --> H["7. MP4 + Publishing Pack\n+ EPISODE_LOG & CREDIT_LEDGER"]
+    H --> I["8. Auto-Upload YouTube Shorts\n(API v3 + Browser Fallback)"]
 ```
 
 ---
@@ -97,7 +98,8 @@ python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-st
 | `voice.flow_voice` | `"voices/achird"` | เลือกตามชอบ | เสียงไทยธรรมชาติ **ฟรี `0 cr`**: `achird` (ชายเป็นกันเอง), `fenrir` (ชายวัยรุ่น), `charon` (ชายทุ้ม), `aoede` (หญิงสดใส), `autonoe` (หญิงนุ่ม) |
 | `voice.flow_stitch_speed` | `1.20` | แนะนำ `1.15–1.25` | ความเร็วเสียงพากย์สไตล์ Shorts กระชับไม่ยืด |
 | `branding.channel_watermark` | `""` | ไม่บังคับ | ชื่อช่อง/ลายน้ำเล็กๆ ใน Safe Zone เช่น `"@MyTechShorts"` |
-| `voice.gemini_api_key` | `""` | ไม่บังคับ | ใส่เฉพาะถ้าอยากใช้ Gemini TTS REST API แทนเสียงฟรีจาก Google Flow |
+| `voice.gemini_api_key` | `""` | แนะนำมาก | คีย์ฟรีจาก [Google AI Studio](https://aistudio.google.com/apikey) ใช้เสียงไทยธรรมชาติ Gemini 2.5 Flash TTS อัตโนมัติ ไม่พังตามหน้าเว็บ Flow |
+| `youtube_upload.enabled` | `false` | เปิดเมื่อพร้อมอัป | เปิดเป็น `true` เพื่อให้ระบบอัปโหลดคลิป + แคปชัน + คำอธิบาย + ป้าย AI ลง YouTube Shorts ทันทีหลังผ่าน QA (`mode: "api"` + สลับ `browser` อัตโนมัติ, `default_privacy: "public"`) |
 | `visual_sources.pexels_api_key` / `pixabay_api_key` | `""` | ไม่บังคับ | ใส่เพิ่มได้ถ้าอยากดึงคลิป Stock 4K ฟรี (ถ้าไม่ใส่ ระบบดึงคลิปผ่าน `yt-dlp` ให้อัตโนมัติ) |
 
 ดูสรุปค่า Config ปัจจุบันได้ทุกเมื่อ (ซ่อน API Key อัตโนมัติ):
@@ -146,7 +148,20 @@ flow-mcp login
 
 ---
 
-### ขั้นที่ 5: รันตรวจความพร้อมทั้งเครื่อง (`--doctor`) ก่อนสั่งคลิปแรก!
+### ขั้นที่ 5: (ทางเลือก) ตั้งค่าอัปโหลด YouTube Shorts อัตโนมัติ (API v3 + Browser Studio สำรอง)
+
+- **โหมด A — YouTube Data API v3 (แนะนำ, ฟรีสูงสุด 100 คลิป/วัน):**
+  1. สร้าง OAuth Client ID (Desktop app) ฟรีบน Google Cloud Console → เปิด `YouTube Data API v3` → โหลด JSON มาวางใน Workspace ชื่อ `youtube_client_secret.json` *(อยู่ใน `.gitignore` อัตโนมัติ)*
+  2. ล็อกอินเชื่อมช่องครั้งเดียว:
+     ```bash
+     python skills/auto-make-short/scripts/upload_youtube.py auth --workspace ./my-shorts-studio
+     ```
+  3. เปิดใช้งานผ่าน `setup_config.py --workspace ./my-shorts-studio --yt-upload on --yt-mode api --yt-privacy public`
+- **โหมด B — Browser Studio Fallback (ไม่ต้องตั้ง Google Cloud):** หากยังไม่ได้ใส่ `youtube_client_secret.json` ระบบจะสลับสร้าง `youtube_browser_payload.json` ให้ Browser Subagent อัปโหลดตรงผ่าน `https://studio.youtube.com` และบันทึกลิงก์ Shorts กลับลง `EPISODE_LOG.md` ให้อัตโนมัติ *(ดูคู่มือละเอียดที่ [YOUTUBE_UPLOAD.md](./skills/auto-make-short/references/YOUTUBE_UPLOAD.md))*
+
+---
+
+### ขั้นที่ 6: รันตรวจความพร้อมทั้งเครื่อง (`--doctor`) ก่อนสั่งคลิปแรก!
 
 ```bash
 python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio --doctor
@@ -207,6 +222,10 @@ python skills/auto-make-short/scripts/run_episode.py ./my-shorts-studio/03_EPISO
 
 # ดูประวัติคลิปทั้งหมดแยกตามประเภท
 python skills/auto-make-short/scripts/log_episode.py --workspace ./my-shorts-studio --list
+
+# พรีวิวและอัปโหลดขึ้น YouTube Shorts (API v3 หลัก + Browser Fallback สำรอง)
+python skills/auto-make-short/scripts/upload_youtube.py upload ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio --dry-run
+python skills/auto-make-short/scripts/upload_youtube.py upload ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio
 ```
 
 ---

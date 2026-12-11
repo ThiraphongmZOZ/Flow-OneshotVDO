@@ -105,5 +105,21 @@
     "max_single_shot_sec": 6.3,
     "require_all_video_shots": true,
     "contact_sheet_frames": 6
+  },
+  "youtube_upload": {
+    "enabled": false,
+    "mode": "api",
+    "fallback_to_browser": true,
+    "default_privacy": "public",
+    "default_category_id": "28",
+    "default_language": "th",
+    "made_for_kids": false,
+    "auto_ai_disclosure": true,
+    "auto_post_first_comment": true,
+    "archive_after_upload": true,
+    "client_secret_file": "youtube_client_secret.json",
+    "token_file": "youtube_token.json",
+    "default_publish_time": "18:00",
+    "default_timezone": "+07:00"
   }
 }

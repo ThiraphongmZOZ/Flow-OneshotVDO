@@ -128,6 +128,7 @@ def format_entry_block(
     series_info: Optional[dict] = None,
     export_rel: str = "",
     credits_used: Optional[int] = None,
+    youtube_url: str = "",
 ) -> str:
     ep_id = episode_id.strip().upper()
     date_val = (date_str or datetime.date.today().isoformat()).strip()
@@ -179,6 +180,10 @@ def format_entry_block(
     if export_rel:
         out.append(f"  - ไฟล์: `{export_rel}`")
 
+    yt_clean = _clean_inline(youtube_url)
+    if yt_clean:
+        out.append(f"  - YouTube Shorts: {yt_clean}")
+
     out.append(f"<!-- /EP:{ep_id} -->")
     return "\n".join(out)
 
@@ -218,6 +223,7 @@ def upsert_episode_log(
     series_info: Optional[dict] = None,
     export_rel: str = "",
     credits_used: Optional[int] = None,
+    youtube_url: str = "",
 ) -> Path:
     log_path = ensure_episode_log(ws)
     doc = log_path.read_text(encoding="utf-8")
@@ -239,6 +245,7 @@ def upsert_episode_log(
         series_info=series_info,
         export_rel=export_rel,
         credits_used=resolved_credits,
+        youtube_url=youtube_url,
     )
 
     ep_pat = re.compile(rf"<!-- EP:{re.escape(ep_id)} -->.*?<!-- /EP:{re.escape(ep_id)} -->", re.S)
@@ -325,6 +332,14 @@ def upsert_from_episode_dir(
     if final_mp4.exists():
         export_rel = f"05_EXPORTS_READY/To_Publish/{final_mp4.name}"
 
+    youtube_url = ""
+    receipt_path = ep_dir / "upload_receipt.json"
+    if receipt_path.exists():
+        try:
+            youtube_url = str(json.loads(receipt_path.read_text(encoding="utf-8")).get("shorts_url", ""))
+        except Exception:
+            youtube_url = ""
+
     note = note_override if note_override is not None else manifest.get("summary_note", "")
     if not note:
         shots = manifest.get("shots") or []
@@ -347,6 +362,7 @@ def upsert_from_episode_dir(
         product_price=pub.get("affiliate_price", ""),
         series_info=manifest.get("series"),
         export_rel=export_rel,
+        youtube_url=youtube_url,
     )
 
 

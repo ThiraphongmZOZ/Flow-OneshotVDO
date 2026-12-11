@@ -10,6 +10,10 @@ venv/
 config.json
 config.local.json
 cookies.json
+youtube_client_secret.json
+client_secret*.json
+youtube_token.json
+token.json
 *.db
 
 # Generated heavy media & private production workspaces

@@ -22,7 +22,7 @@ Every episode folder (`03_EPISODES/EPxx_Slug/`) contains a `manifest.json` contr
 | `bgm_volume_db` | number | BGM mix level in dB (default `-24.0`). |
 | `disable_bgm` | boolean | Optional; set `true` to disable BGM completely. |
 | `channel_handle` | string | Optional subtle handle watermark inside Safe Zone. |
-| `publishing` | object | `{yt_title, yt_title_alt, yt_pinned_comment, tiktok_caption, tiktok_pinned_comment, affiliate_product, affiliate_url, affiliate_price, affiliate_usp, affiliate_search}`. |
+| `publishing` | object | `{yt_title, yt_title_alt, yt_description, yt_tags, yt_category_id, yt_privacy, yt_publish_at, yt_contains_synthetic_media, yt_pinned_comment, tiktok_caption, tiktok_pinned_comment, affiliate_product, affiliate_url, affiliate_price, affiliate_usp, affiliate_search}`. |
 | `shots` | array | Ordered shot list matching `voiceover_script.txt` lines 1-to-1. |
 
 ## Shot Object Fields

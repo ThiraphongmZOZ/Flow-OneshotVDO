@@ -17,6 +17,7 @@ Take a single topic from the user, interactively confirm the clip format (and pr
 
 - Interactive Intake & Clip Format Blueprints (`short_standard`, `yt_shorts_series`, `tiktok_affiliate`, `custom`): [CLIP_FORMATS.md](./references/CLIP_FORMATS.md)
 - Google Flow Credit Optimization & Budget Guard (`eco` / `balanced` / `series`, `Veo 3.1 - Lite` 2-for-1 slicing, `Flow_Library`): [CREDIT_OPTIMIZATION.md](./references/CREDIT_OPTIMIZATION.md)
+- YouTube Shorts Auto-Upload (YouTube Data API v3 Primary + Browser Studio Fallback + Safety Gates): [YOUTUBE_UPLOAD.md](./references/YOUTUBE_UPLOAD.md)
 - Production rules (H.C.B.R., 3–4s pacing, audio levels, Safe Zone, Golden Numbers): [VIDEO_CREATION_RULES.md](./references/VIDEO_CREATION_RULES.md)
 - Copyright Fair Use, AI disclosure labels (YouTube/TikTok/Meta), Affiliate & YPP: [COPYRIGHT_AND_AI_POLICY.md](./references/COPYRIGHT_AND_AI_POLICY.md)
 - Pre-export Quality Gate checklist: [QUALITY_GATE_CHECKLIST.md](./references/QUALITY_GATE_CHECKLIST.md)
@@ -86,7 +87,7 @@ Create inside `<WS>/03_EPISODES/EPxx_Slug/` tailored to the chosen `clip_format`
    - `clip_format` (`"short_standard"` | `"yt_shorts_series"` | `"tiktok_affiliate"` | `"custom"`) and `credit_profile` (`"eco"` | `"balanced"` | `"series"`)
    - `summary_note` (1 concise Thai/English line summarizing the angle, production mix, and key hook for `EPISODE_LOG.md`)
    - `series` (for `yt_shorts_series`: `{"name": "...", "part": 1, "continuity_hook": "..."}`)
-   - `publishing.affiliate_url`, `affiliate_product`, `affiliate_price`, `affiliate_usp` (for `tiktok_affiliate`)
+   - `publishing.yt_title`, `yt_description` (full description with summary, links & `#shorts`), `yt_tags`, `yt_category_id`, `yt_privacy`, `yt_pinned_comment`, plus `affiliate_url`, `affiliate_product`, `affiliate_price`, `affiliate_usp` (for `tiktok_affiliate`)
    - **Credit-Smart Shot Mix:** Spend `ai_video` (`flow_model: "Veo 3.1 - Lite"`, `flow_duration: "8s"`, `flow_resolution: "720p"`, `flow_count: 1` = `10 cr`) ONLY on Hook & Hero Reveal; slice the 2nd half of 8s clips with `flow_slice` (`0 cr`), pull evergreen B-Roll from `library_clip` (`0 cr`), and use `yt_clip` / `screen_video` / `stock_video` (`0 cr`) for real product/UI demos. Reserve `Omni 1.2 Flash` (`5s–8s` max, NEVER >10s!) strictly for character-locked scenes.
    - Every shot must be a moving video type (`ai_video`, `flow_slice`, `library_clip`, `yt_clip`, `stock_video`, or `screen_video`) — **never static slides**.
 
@@ -177,3 +178,27 @@ Outputs:
    ```
 2. Update `<WS>/01_BRANDING_AND_PLAN/Content_Tracker.csv` status to `Ready_To_Publish`.
 3. Present clickable links to the final `.mp4`, `qa_contact_sheet.png`, `publishing_pack.md`, `EPISODE_LOG.md`, and raw per-shot assets directory.
+
+---
+
+## Stage 9: Auto-Publish to YouTube Shorts (Optional / When Enabled)
+
+Trigger Stage 9 automatically if `config.json -> youtube_upload.enabled == true` OR the user asks to upload the QA-verified episode to YouTube Shorts (see [YOUTUBE_UPLOAD.md](./references/YOUTUBE_UPLOAD.md)):
+
+1. **Dry-Run & Safety Gate Check:**
+   ```bash
+   python "<SCRIPTS>/upload_youtube.py" upload "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>" --dry-run
+   ```
+   *(Confirms `qa_report.json` passed, no duplicate `upload_receipt.json`, and prints exact Title, Description, Tags, `containsSyntheticMedia`, and Privacy.)*
+2. **Primary Upload via YouTube Data API v3:**
+   ```bash
+   python "<SCRIPTS>/upload_youtube.py" upload "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>"
+   ```
+   - Exit `0`: Uploaded via API v3, first comment posted, `.mp4` archived to `05_EXPORTS_READY/Published_Archive/`, and `EPISODE_LOG.md` + `Content_Tracker.csv` updated with the live `https://youtube.com/shorts/<id>` URL!
+3. **Automatic Browser Studio Fallback (When Exit Code is `3` — `FALLBACK_TO_BROWSER`):**
+   - `upload_youtube.py` automatically writes `youtube_browser_payload.json`.
+   - Stage the `.mp4` into `<Artifact Directory Path>/browser_sandbox/uploads/<filename>.mp4` and delegate to the `browser` subagent (`Model: "flash"`) to upload via `https://studio.youtube.com` with exact `title`, `description`, `tags`, `Not made for kids`, `Altered content (AI)` flag, and target visibility (`public` / `unlisted` / `private` / `publish_at`).
+   - Record the live video ID back into local tracking:
+     ```bash
+     python "<SCRIPTS>/upload_youtube.py" record-upload "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>" --video-id "<VIDEO_ID>" --privacy public --mode browser
+     ```

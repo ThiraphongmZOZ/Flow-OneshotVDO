@@ -29,3 +29,8 @@ When producing vertical short-form videos (YouTube Shorts & TikTok) using the `a
    - Prefer **Google Flow Voice** (`flow_voice_preview` with `voices/achird`, `voices/fenrir`, `voices/charon`, or `voices/aoede`, stitched via `stitch_flow_voices.py`) or **Gemini 2.5 Flash TTS** (`--engine gemini`) over robotic fallback TTS.
    - Mute all Fair Use third-party footage (`yt_clip` / `stock_video`) 100%; optionally preserve genuine ambient audio on Google Flow `ai_video` shots via `keep_ambient_audio: true` (`-18 dB`).
    - Always flag AI disclosure reminders in `publishing_pack.md` whenever photorealistic AI video shots are included.
+
+6. **YouTube Shorts Auto-Upload Discipline (Stage 9):**
+   - Never upload a video to YouTube before `qa_report.json` shows `"passed_technical": true` AND visual inspection of `qa_contact_sheet.png` passes.
+   - Always populate full `yt_title`, `yt_description`, `yt_tags`, and `yt_contains_synthetic_media` (`true` when AI video shots are present) in `manifest.json`.
+   - Use `upload_youtube.py` (YouTube Data API v3 primary; automatic exit-3 fallback to Browser Subagent on `studio.youtube.com` followed by `record-upload`) so `upload_receipt.json`, `EPISODE_LOG.md` (with live Shorts URL), `Content_Tracker.csv`, and `Published_Archive/` always stay synchronized.
