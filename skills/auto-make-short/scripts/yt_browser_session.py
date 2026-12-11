@@ -71,10 +71,19 @@ def launch_real_chrome(chrome_exe: str, profile_dir: Path, url: str, port: int) 
         f"--remote-debugging-port={port}",
         "--no-first-run",
         "--no-default-browser-check",
-        "--window-size=1280,900",
+        "--new-window",
+        "--window-position=120,70",
+        "--window-size=1280,860",
         url,
     ]
-    return subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    kwargs = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    if sys.platform == "win32":
+        si = subprocess.STARTUPINFO()
+        si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        si.wShowWindow = 1  # SW_SHOWNORMAL (prevent inheriting SW_HIDE from background shell)
+        kwargs["startupinfo"] = si
+        kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
+    return subprocess.Popen(cmd, **kwargs)
 
 
 def wait_for_cdp(port: int, timeout_sec: float = 20.0) -> bool:
@@ -150,14 +159,14 @@ def login_channel(
     sdir = session_dir_for(ws, channel_key, session_dir_rel)
     port = find_free_port()
 
-    print("=" * 68)
-    print(f"YOUTUBE CHANNEL LOGIN — [{channel_key}]")
-    print("=" * 68)
-    print(f"  Session folder : {sdir}")
-    print("  1. หน้าต่าง Google Chrome จะเปิดไปที่ https://studio.youtube.com")
-    print("  2. ล็อกอินบัญชี Google และเลือกช่อง YouTube ที่ต้องการ (รองรับ 2FA / Brand Account)")
-    print("  3. เมื่อเข้าหน้า Dashboard ของ YouTube Studio แล้ว ระบบจะตรวจจับ Channel ID และจำ Session ให้อัตโนมัติ!")
-    print("=" * 68)
+    print("=" * 68, flush=True)
+    print(f"YOUTUBE CHANNEL LOGIN — [{channel_key}]", flush=True)
+    print("=" * 68, flush=True)
+    print(f"  Session folder : {sdir}", flush=True)
+    print("  1. หน้าต่าง Google Chrome จะเปิดไปที่ https://studio.youtube.com", flush=True)
+    print("  2. ล็อกอินบัญชี Google และเลือกช่อง YouTube ที่ต้องการ (รองรับ 2FA / Brand Account)", flush=True)
+    print("  3. เมื่อเข้าหน้า Dashboard ของ YouTube Studio แล้ว ระบบจะตรวจจับ Channel ID และจำ Session ให้อัตโนมัติ!", flush=True)
+    print("=" * 68, flush=True)
 
     proc = launch_real_chrome(chrome_exe, sdir, "https://studio.youtube.com", port)
     if not wait_for_cdp(port, timeout_sec=20.0):
