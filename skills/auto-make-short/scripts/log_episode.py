@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Optional
 
 from _common import resolve_workspace
+from credit_guard import get_episode_credits
 
 FORMAT_SECTIONS = [
     ("short_standard", "1. คลิปสั้นทั่วไป (Standard Short — 30–40 วิ)", "คลิปสั้นทั่วไป"),
@@ -126,15 +127,17 @@ def format_entry_block(
     product_price: str = "",
     series_info: Optional[dict] = None,
     export_rel: str = "",
+    credits_used: Optional[int] = None,
 ) -> str:
     ep_id = episode_id.strip().upper()
     date_val = (date_str or datetime.date.today().isoformat()).strip()
     dur_part = f" (`{round(float(duration_sec))}s`)" if duration_sec and float(duration_sec) > 0 else ""
+    cr_part = f" | เครดิต Flow: `{credits_used} cr`" if credits_used is not None else ""
     title_clean = _clean_inline(title) or ep_id
 
     out = [
         f"<!-- EP:{ep_id} -->",
-        f"- **{ep_id}** (`{date_val}`) — **{title_clean}** | สถานะ: `{status}`{dur_part}",
+        f"- **{ep_id}** (`{date_val}`) — **{title_clean}** | สถานะ: `{status}`{dur_part}{cr_part}",
     ]
 
     if series_info and isinstance(series_info, dict) and (series_info.get("name") or series_info.get("part")):
@@ -214,12 +217,14 @@ def upsert_episode_log(
     product_price: str = "",
     series_info: Optional[dict] = None,
     export_rel: str = "",
+    credits_used: Optional[int] = None,
 ) -> Path:
     log_path = ensure_episode_log(ws)
     doc = log_path.read_text(encoding="utf-8")
 
     fmt = normalize_clip_format(clip_format) or "short_standard"
     ep_id = episode_id.strip().upper()
+    resolved_credits = credits_used if credits_used is not None else get_episode_credits(ws, ep_id)
     entry_block = format_entry_block(
         episode_id=ep_id,
         title=title,
@@ -233,6 +238,7 @@ def upsert_episode_log(
         product_price=product_price,
         series_info=series_info,
         export_rel=export_rel,
+        credits_used=resolved_credits,
     )
 
     ep_pat = re.compile(rf"<!-- EP:{re.escape(ep_id)} -->.*?<!-- /EP:{re.escape(ep_id)} -->", re.S)

@@ -205,6 +205,18 @@ def capture_scrolling_web_video(url: str, chrome_exe: str, out_mp4: Path, durati
         return ff.returncode == 0 and probe_video_ok(out_mp4)
 
 
+def slice_local_video(src_mp4: Path, out_mp4: Path, start_sec: float = 0.0, clip_len: float = 4.2, zoom: float = 1.0) -> bool:
+    if not src_mp4.exists() or src_mp4.stat().st_size < 2048:
+        return False
+    cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{max(0.0, start_sec):.3f}", "-i", str(src_mp4), "-t", f"{max(0.5, clip_len):.3f}"]
+    if zoom and zoom > 1.01:
+        vf = f"scale=iw*{zoom:.3f}:ih*{zoom:.3f},crop=iw/{zoom:.3f}:ih/{zoom:.3f},scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920"
+        cmd.extend(["-vf", vf])
+    cmd.extend(["-c:v", "libx264", "-preset", "fast", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", str(out_mp4)])
+    ff = subprocess.run(cmd, capture_output=True, text=True)
+    return ff.returncode == 0 and probe_video_ok(out_mp4)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Acquire 100% real moving video footage per shot")
     parser.add_argument("episode_dir", type=Path, help="Episode directory")
@@ -240,7 +252,28 @@ def main():
             out_mp4 = footage_dir / f"shot_{idx:02d}.mp4"
             ok = False
 
-            if vtype == "screen_video" and shot.get("url"):
+            if vtype == "flow_slice":
+                src_idx = int(shot.get("source_shot", 1))
+                src_mp4 = find_existing_video(footage_dir, src_idx)
+                start_s = float(shot.get("clip_start_sec", 4.0))
+                len_s = float(shot.get("clip_len_sec", 4.0))
+                zoom_f = float(shot.get("slice_zoom", 1.08))
+                if src_mp4:
+                    print(f"  [FLOW-SLICE 0 cr] shot_{idx:02d} <- {src_mp4.name} ({start_s:.1f}s +{len_s:.1f}s, zoom={zoom_f:.2f}x)")
+                    ok = slice_local_video(src_mp4, out_mp4, start_sec=start_s, clip_len=len_s, zoom=zoom_f)
+                else:
+                    print(f"  [FLOW-SLICE] shot_{idx:02d} waiting for source_shot shot_{src_idx:02d}.mp4")
+            elif vtype == "library_clip":
+                lib_name = str(shot.get("library_file") or "").strip()
+                lib_path = ws / "04_SHARED_ASSETS" / "Flow_Library" / lib_name
+                start_s = float(shot.get("clip_start_sec", 0.0))
+                len_s = float(shot.get("clip_len_sec", 4.5))
+                if lib_name and lib_path.exists():
+                    print(f"  [LIBRARY-CLIP 0 cr] shot_{idx:02d} <- Flow_Library/{lib_name} ({start_s:.1f}s +{len_s:.1f}s)")
+                    ok = slice_local_video(lib_path, out_mp4, start_sec=start_s, clip_len=len_s, zoom=float(shot.get("slice_zoom", 1.0)))
+                else:
+                    print(f"  [LIBRARY-CLIP] Missing file in 04_SHARED_ASSETS/Flow_Library/: {lib_name}")
+            elif vtype == "screen_video" and shot.get("url"):
                 print(f"  [SCREEN-VIDEO] shot_{idx:02d} -> {shot['url']}")
                 ok = capture_scrolling_web_video(shot["url"], find_chrome(cfg), out_mp4)
             elif vtype == "stock_video":

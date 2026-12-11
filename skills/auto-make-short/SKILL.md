@@ -16,6 +16,7 @@ Take a single topic from the user, interactively confirm the clip format (and pr
 ## References (Load On Demand)
 
 - Interactive Intake & Clip Format Blueprints (`short_standard`, `yt_shorts_series`, `tiktok_affiliate`, `custom`): [CLIP_FORMATS.md](./references/CLIP_FORMATS.md)
+- Google Flow Credit Optimization & Budget Guard (`eco` / `balanced` / `series`, `Veo 3.1 - Lite` 2-for-1 slicing, `Flow_Library`): [CREDIT_OPTIMIZATION.md](./references/CREDIT_OPTIMIZATION.md)
 - Production rules (H.C.B.R., 3–4s pacing, audio levels, Safe Zone, Golden Numbers): [VIDEO_CREATION_RULES.md](./references/VIDEO_CREATION_RULES.md)
 - Copyright Fair Use, AI disclosure labels (YouTube/TikTok/Meta), Affiliate & YPP: [COPYRIGHT_AND_AI_POLICY.md](./references/COPYRIGHT_AND_AI_POLICY.md)
 - Pre-export Quality Gate checklist: [QUALITY_GATE_CHECKLIST.md](./references/QUALITY_GATE_CHECKLIST.md)
@@ -36,8 +37,9 @@ Whenever the user sends a topic (via `/auto-make-short <topic>` or natural langu
    - *Smart Skip:* If the user already named the format in their prompt, skip asking the format.
 2. **Product Link Gate (For `tiktok_affiliate`):**
    - If `clip_format == "tiktok_affiliate"` AND no product URL (`affiliate_url`) was attached in the prompt, **STOP and ask for the product link** (TikTok Shop / Shopee / Lazada / official product URL, plus optional promo price or USP). Allow the user to reply *"ยังไม่มีลิงก์"* if they want web-researched specs instead.
-3. **Check Past Episode History (Avoid Duplicate Topics):**
-   - Read `<WS>/01_BRANDING_AND_PLAN/EPISODE_LOG.md` (if it exists) before starting Stage 1 so you never repeat a topic accidentally and can maintain series continuity (`Part 1 → Part 2`) for `yt_shorts_series`.
+3. **Check Past Episode History & Remaining Credits:**
+   - Read `<WS>/01_BRANDING_AND_PLAN/EPISODE_LOG.md` (avoid duplicate topics & keep series continuity) and check remaining Flow credits via `python "<SCRIPTS>/credit_guard.py" status --workspace "<WS>"`.
+   - Default `credit_profile`: **`eco`** (`10–20 cr/คลิป`, max 2 Flow clips) for `short_standard` & `tiktok_affiliate`; **`series`** (`40–75 cr/คลิป`, max 5 Flow clips) for `yt_shorts_series` — unless the user asks for `balanced` or `eco`.
 
 ---
 
@@ -80,14 +82,19 @@ Create inside `<WS>/03_EPISODES/EPxx_Slug/` tailored to the chosen `clip_format`
    - Keep each line **30–65 characters** (hard max 120 chars for `flow_voice_preview`). Start immediately on the Hook at `0.0s` (zero greetings).
    - Keep narration cross-platform clean by default (put TikTok basket/pinned-link wording in `publishing_pack.md`, unless the user explicitly chooses `tiktok_only_cta: true`).
 2. **`storyboard.md`**: Human-readable shot table.
-3. **`manifest.json`**: Follow [MANIFEST_SCHEMA.md](./references/MANIFEST_SCHEMA.md). Always populate:
-   - `clip_format` (`"short_standard"` | `"yt_shorts_series"` | `"tiktok_affiliate"` | `"custom"`)
+3. **`manifest.json`**: Follow [MANIFEST_SCHEMA.md](./references/MANIFEST_SCHEMA.md) and [CREDIT_OPTIMIZATION.md](./references/CREDIT_OPTIMIZATION.md). Always populate:
+   - `clip_format` (`"short_standard"` | `"yt_shorts_series"` | `"tiktok_affiliate"` | `"custom"`) and `credit_profile` (`"eco"` | `"balanced"` | `"series"`)
    - `summary_note` (1 concise Thai/English line summarizing the angle, production mix, and key hook for `EPISODE_LOG.md`)
    - `series` (for `yt_shorts_series`: `{"name": "...", "part": 1, "continuity_hook": "..."}`)
    - `publishing.affiliate_url`, `affiliate_product`, `affiliate_price`, `affiliate_usp` (for `tiktok_affiliate`)
-   - Every shot must be a moving video type (`ai_video`, `yt_clip`, `stock_video`, or `screen_video`) — **never static slides**.
+   - **Credit-Smart Shot Mix:** Spend `ai_video` (`flow_model: "Veo 3.1 - Lite"`, `flow_duration: "8s"`, `flow_resolution: "720p"`, `flow_count: 1` = `10 cr`) ONLY on Hook & Hero Reveal; slice the 2nd half of 8s clips with `flow_slice` (`0 cr`), pull evergreen B-Roll from `library_clip` (`0 cr`), and use `yt_clip` / `screen_video` / `stock_video` (`0 cr`) for real product/UI demos. Reserve `Omni 1.2 Flash` (`5s–8s` max, NEVER >10s!) strictly for character-locked scenes.
+   - Every shot must be a moving video type (`ai_video`, `flow_slice`, `library_clip`, `yt_clip`, `stock_video`, or `screen_video`) — **never static slides**.
 
-*Credit Safety Note:* When queuing more than 4 Flow video generations (common in `yt_shorts_series`), briefly confirm the Shot List with the user unless they asked to run fully unattended.
+*Mandatory Pre-Generate Credit Gate:* Run `credit_guard.py check` BEFORE calling `flow_generate`:
+```bash
+python "<SCRIPTS>/credit_guard.py" check "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>"
+```
+If it returns exit code `2` (`BUDGET_EXCEEDED`), **optimize `manifest.json` first** (swap excess shots to `Veo 3.1 - Lite 8s` + `flow_slice` + `yt_clip`/`library_clip`) or ask the user for explicit approval before spending over budget!
 
 ---
 
@@ -120,12 +127,16 @@ Choose the best available natural voice engine:
 
 ## Stage 4: Acquire 100% Real Moving Video Assets
 
-1. **Google Flow Shots (`ai_video`):**
-   - Open or create a Flow project (`flow_projects` / `flow_new_project`). Wait until `flow_status` reports `lview_registry` bound (`page_ready: true`) before submitting.
-   - For `yt_shorts_series`, lock the character/style first (`flow_character`) and chain consistent lighting/framing/wardrobe across scenes (`flow_generate` → `flow_wait` → optional `flow_scenes`).
-   - Queue each shot with `flow_generate` (`mode: "video"`, `aspect: "9:16"`, `count: 1`, `model: "Omni 1.2 Flash"` or `"Veo 3.1 - Lite"`, `download: true`), wait with `flow_wait`, and copy downloaded `.mp4` files to `03_EPISODES/EPxx_Slug/01_raw_footage/shot_XX.mp4`.
+1. **Google Flow Shots (`ai_video` — Credit Guard Enforced):**
+   - Pass `credit_guard.py check` FIRST. Open or create a Flow project (`flow_projects` / `flow_new_project`) and wait until `flow_status` reports `lview_registry` bound (`page_ready: true`).
+   - **Always pass `count: 1` and `resolution: "720p"`!** Default to `model: "Veo 3.1 - Lite"`, `duration: "8s"` (`10 cr` flat — write a 2-beat motion prompt so `flow_slice` extracts a second shot at `0 cr`!). Use `model: "Omni 1.2 Flash"`, `duration: "5s"` or `"8s"` (NEVER `>10s`!) only for character-locked continuity scenes (`yt_shorts_series`).
+   - Wait with `flow_wait`, copy downloaded `.mp4` files to `03_EPISODES/EPxx_Slug/01_raw_footage/shot_XX.mp4`, and **record every Flow generation immediately**:
+     ```bash
+     python "<SCRIPTS>/credit_guard.py" record --workspace "<WS>" --episode-id EPxx --shot 1 --model "Veo 3.1 - Lite" --duration 8s --resolution 720p --count 1
+     ```
    - Always prompt for **clean top 15% and bottom 28% breathing room** and **no text/watermarks**.
-2. **Real Demo / Stock / Screen-Video Shots (`yt_clip`, `stock_video`, `screen_video`):**
+   - Archive reusable generic Flow B-Roll for `0 cr` future reuse: `credit_guard.py archive-clip <shot.mp4> <name> --workspace "<WS>"`.
+2. **Zero-Credit Moving Shots (`flow_slice`, `library_clip`, `yt_clip`, `stock_video`, `screen_video`):**
    ```bash
    python "<SCRIPTS>/fetch_assets.py" "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>"
    ```
@@ -154,7 +165,7 @@ Outputs:
    - For `yt_shorts_series`: verify character face, outfit, and lighting continuity across frames.
    - Thai/Unicode vowels and tone marks render cleanly with zero clipping.
    - Hook headline, subtitles, and price/feature badges stay strictly inside the green Safe Zone.
-3. If any issue appears: fix the specific root cause (`manifest.json` timestamp/query/subtitle, voice speed, or regenerate only the failing shot), re-run affected stages + `qa_check.py`, and re-inspect `qa_contact_sheet.png` (up to 3 rounds).
+3. If any issue appears: **apply 0-credit fixes first** (`manifest.json` timestamp/query/subtitle/badge, FFmpeg trim/crop, voice speed, or swap to `yt_clip`/`stock_video`/`library_clip`). Only regenerate a Flow shot if the clip itself is unusable (strictly capped at `max_retries_per_episode` in `config.json` and logged with `--retry`), then re-run affected stages + `qa_check.py`, and re-inspect `qa_contact_sheet.png` (up to 3 rounds).
 
 ---
 

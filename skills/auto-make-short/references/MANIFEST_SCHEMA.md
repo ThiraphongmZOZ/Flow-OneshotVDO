@@ -9,6 +9,7 @@ Every episode folder (`03_EPISODES/EPxx_Slug/`) contains a `manifest.json` contr
 | `episode_id` | string | Unique episode code (e.g., `"EP01"`). |
 | `title` | string | Human-readable episode title. |
 | `clip_format` | string | `"short_standard"` (default), `"yt_shorts_series"` (multi-scene continuous), `"tiktok_affiliate"` (TikTok Shop basket), or `"custom"`. Controls which section in `EPISODE_LOG.md` receives the episode entry. |
+| `credit_profile` | string | Optional Google Flow budget tier: `"eco"` (default for standard/affiliate, max 2 clips / 25 cr), `"balanced"` (max 3 clips / 45 cr), or `"series"` (default for `yt_shorts_series`, max 5 clips / 80 cr). |
 | `pillar` | string | Content pillar tag (`"1_Gadget_Affiliate"`, `"2_AI_Trick"`, `"3_Tech_Story"`, `"4_Custom"`). |
 | `summary_note` | string | Concise 1-line note recorded automatically in `01_BRANDING_AND_PLAN/EPISODE_LOG.md` (angle, visual mix, hook, or continuity note). |
 | `series` | object | Optional (used with `yt_shorts_series`): `{ "name": "ชื่อซีรีส์", "part": 1, "continuity_hook": "ปมเชื่อมตอนต่อไป" }`. |
@@ -30,7 +31,13 @@ Every episode folder (`03_EPISODES/EPxx_Slug/`) contains a `manifest.json` contr
 | :--- | :--- | :--- |
 | `index` | int | 1-based shot index (`1..N`), maps to `01_raw_footage/shot_XX.mp4`. |
 | `section` | string | `"H"`, `"C"`, `"B"`, or `"R"` (or `"P"`, `"A"`, `"D"`, `"C"` for affiliate P.A.D.C.). |
-| `visual_type` | string | `"ai_video"` (Google Flow), `"yt_clip"` (yt-dlp Fair Use 3–5s slice), `"stock_video"` (Pexels/Pixabay or CC stock fallback), or `"screen_video"` (live scrolling webpage capture). |
+| `visual_type` | string | `"ai_video"` (Google Flow), `"flow_slice"` (0-credit FFmpeg 2nd slice from an 8s `ai_video` shot), `"library_clip"` (0-credit reusable clip from `04_SHARED_ASSETS/Flow_Library/`), `"yt_clip"` (yt-dlp Fair Use 3–5s slice), `"stock_video"` (Pexels/Pixabay or CC stock fallback), or `"screen_video"` (live scrolling webpage capture). |
+| `flow_model` | string | Optional per-shot Flow model override: `"Veo 3.1 - Lite"` (10 cr flat for 8s 720p, default) or `"Omni 1.2 Flash"` (3 cr/s up to 10s, for character continuity). |
+| `flow_duration` | string | Optional Flow clip length (`"8s"` for `Veo 3.1 - Lite`, `"5s"` or `"8s"` for `Omni 1.2 Flash`; never >10s). |
+| `flow_resolution` | string | Optional Flow resolution (`"720p"` recommended default, or `"360p"` for drafts). |
+| `flow_count` | int | Always `1` (hard-enforced by `credit_guard.py` to prevent Flow's default `2×` credit burn). |
+| `source_shot` | int | Required when `visual_type == "flow_slice"`: shot index of an `ai_video` in the same episode to slice a second time window from (0 extra credits). |
+| `library_file` | string | Required when `visual_type == "library_clip"`: filename inside `04_SHARED_ASSETS/Flow_Library/` (0 extra credits). |
 | `flow_prompt` | string | Prompt for Google Flow `flow_generate` when `visual_type == "ai_video"`. |
 | `url` | string | Direct YouTube demo URL (`yt_clip`) or webpage URL (`screen_video`). |
 | `clip_start_sec` | number | Start timestamp in seconds for `yt_clip`. |

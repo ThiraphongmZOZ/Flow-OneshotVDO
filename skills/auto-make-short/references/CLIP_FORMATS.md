@@ -39,6 +39,7 @@ Whenever the chosen format is `tiktok_affiliate`:
 | **Voiceover Rule** | Cross-platform clean (no rival platform words) | Expressive storytelling pacing (`1.15x–1.20x`) or `flow_native` after 1-shot accent check | Crisp energetic pacing (`1.20x–1.25x`); default clean audio for cross-post OR soft CTA *"พิกัดอยู่ด้านล่างครับ"* when `tiktok_only_cta: true` | User-defined |
 | **Overlays & Badges** | Hook box (0–4s) + Thai subtitles + highlight keywords | Hook box (0–4s) + optional `EP / Part` badge + clean cinematic subtitles | Hook box (0–3.5s) + Price/Value badge (`visual_cue` inside Safe Zone, e.g., `"งบหลักร้อย!"`) + bold benefit highlights | User-defined |
 | **Default Pillar Tag** | `2_AI_Trick` or `1_Gadget_Affiliate` | `3_Tech_Story` | `1_Gadget_Affiliate` | `4_Custom` |
+| **Default Credit Profile** | `eco` (`10–20 cr`, max 2 Flow clips) | `series` (`40–75 cr`, max 5 Flow clips) | `eco` (`10–20 cr`, max 2 Flow clips) | `eco` (or user-defined) |
 | **Log Section in `EPISODE_LOG.md`** | `1. คลิปสั้นทั่วไป` | `2. คลิป YouTube Shorts หลายซีนต่อเนื่อง` | `3. คลิป TikTok ปักตะกร้า` | `4. คลิปรูปแบบอื่นๆ / กำหนดเอง` |
 
 ---

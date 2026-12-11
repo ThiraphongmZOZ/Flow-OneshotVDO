@@ -24,6 +24,7 @@ flowchart LR
 ```
 
 ### จุดเด่นหลัก (Key Highlights)
+- **Google Flow Credit Guard & Eco Mode (`10–20 cr/คลิป`):** คุมงบเครดิตอัตโนมัติด้วย `credit_guard.py` (ล็อก `count: 1`, ใช้ `Veo 3.1 - Lite 8s = 10 cr` แล้วตัดแบ่งเป็น 2 ช็อตด้วย `flow_slice` เหลือ `5 cr/ช็อต` + รีไซเคิลคลิปใน `Flow_Library` `0 cr` + เสียงพากย์ `flow_voice_preview` `0 cr` + กัน `Omni 1.2 Flash >10s` ที่คิดเรต 2 เท่า) พร้อมสมุดบัญชี `CREDIT_LEDGER.md` แสดงยอดคงเหลือและประมาณการจำนวนคลิปที่ทำได้เพิ่ม!
 - **Interactive Clip-Format Intake + Affiliate Link Gate:** แค่พิมพ์ `/auto-make-short <หัวข้อ>` ระบบจะถามก่อนว่าต้องการทำ **คลิปสั้นทั่วไป**, **YouTube Shorts หลายซีนต่อเนื่อง**, **TikTok ปักตะกร้า** หรือ **กำหนดเอง** — และถ้าเลือก **TikTok ปักตะกร้า** แต่ยังไม่ได้แนบลิงก์สินค้า ระบบจะขอลิงก์สินค้าก่อนเขียนสคริปต์และดึงรายละเอียดจริงมาใส่แพ็กปักตะกร้าให้อัตโนมัติ
 - **Continuous Categorized `EPISODE_LOG.md`:** บันทึกประวัติทุกคลิปแยกตามประเภทคลิปพร้อมโน้ตสั้นๆ ลิงก์สินค้า และสถานะลง `01_BRANDING_AND_PLAN/EPISODE_LOG.md` อัตโนมัติทุกตอน เพื่อเช็กไม่ให้หัวข้อซ้ำและวางแผนซีรีส์ต่อได้ทันที
 - **100% Real Moving Video (No Slideshows):** ผสมวิดีโอ AI 9:16 จาก Google Flow (`Omni 1.2 Flash` / `Veo 3.1`) กับฟุตเทจเดโมสินค้าจริง 3–5 วิ (`yt-dlp` ปิดเสียงเดิม + ปรับสีตามหลัก Fair Use) และ `screen_video` อัดหน้าเว็บเลื่อนจริง
@@ -132,6 +133,13 @@ python skills/auto-make-short/scripts/stitch_flow_voices.py ./my-shorts-studio/0
 
 # รันตัดฟุตเทจ -> เรนเดอร์ซับ -> ตัดต่อ MP4 -> อัปเดต EPISODE_LOG.md -> ตรวจ QA Contact Sheet
 python skills/auto-make-short/scripts/run_episode.py ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio --skip-voice
+
+# ตรวจงบเครดิตก่อนสั่งเจน Google Flow (กันเครดิตไหลอัตโนมัติ)
+python skills/auto-make-short/scripts/credit_guard.py check ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio
+python skills/auto-make-short/scripts/credit_guard.py status --workspace ./my-shorts-studio
+
+# เก็บคลิป Flow ที่ใช้ซ้ำได้เข้าคลัง Flow_Library (ใช้ซ้ำตอนหน้า 0 เครดิต)
+python skills/auto-make-short/scripts/credit_guard.py archive-clip ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug/01_raw_footage/shot_01.mp4 desk_stress --workspace ./my-shorts-studio --tags "hook,desk"
 
 # ดูหรืออัปเดตประวัติการผลิตแยกตามประเภทคลิป (EPISODE_LOG.md)
 python skills/auto-make-short/scripts/log_episode.py --workspace ./my-shorts-studio --list

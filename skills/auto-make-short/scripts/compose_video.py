@@ -14,6 +14,7 @@ import tempfile
 from pathlib import Path
 
 from _common import load_config, resolve_workspace
+from credit_guard import get_episode_credits
 from log_episode import infer_clip_format, upsert_from_episode_dir
 
 
@@ -129,7 +130,7 @@ def build_audio_mix(ws: Path, voice_mp3: Path, footage_dir: Path, manifest: dict
         inp_idx += 1
 
         for shot, timing in zip(shots, timings):
-            if shot.get("visual_type") != "ai_video" or not shot.get("keep_ambient_audio", False):
+            if shot.get("visual_type") not in ("ai_video", "flow_slice", "library_clip") or not shot.get("keep_ambient_audio", False):
                 continue
             asset = find_shot_asset(footage_dir, int(shot["index"]))
             if asset.suffix.lower() not in (".mp4", ".mov", ".mkv", ".webm") or not has_audio_stream(asset):
@@ -182,11 +183,14 @@ def build_audio_mix(ws: Path, voice_mp3: Path, footage_dir: Path, manifest: dict
     run_ffmpeg([*inputs, "-filter_complex", fc, "-map", "[aout]", "-t", f"{total_dur:.4f}", "-c:a", "aac", "-b:a", cfg["video"]["audio_bitrate"], "-ar", "44100", str(out_audio)])
 
 
-def write_publishing_pack(ep_dir: Path, manifest: dict, final_mp4: Path, total_dur: float) -> Path:
+def write_publishing_pack(ws: Path, ep_dir: Path, manifest: dict, final_mp4: Path, total_dur: float) -> Path:
     pub = manifest.get("publishing") or {}
     clip_format = infer_clip_format(manifest)
     series = manifest.get("series") or {}
-    has_ai_media = any((s.get("visual_type") in ("ai_image", "ai_video")) for s in manifest.get("shots", []))
+    ep_id = manifest.get("episode_id", ep_dir.name)
+    cr_used = get_episode_credits(ws, ep_id)
+    cr_text = f"`{cr_used} cr`" if cr_used is not None else "*(not recorded yet)*"
+    has_ai_media = any((s.get("visual_type") in ("ai_image", "ai_video", "flow_slice", "library_clip")) for s in manifest.get("shots", []))
     ai_note = (
         "**Enable AI disclosure label** (YouTube Altered/Synthetic, TikTok AI-generated, Meta AI Info) — clip includes photorealistic Google Flow AI video shots."
         if has_ai_media
@@ -195,11 +199,11 @@ def write_publishing_pack(ep_dir: Path, manifest: dict, final_mp4: Path, total_d
     series_line = ""
     if series and (series.get("name") or series.get("part")):
         series_line = f"\n- **Series:** `{series.get('name', '-')}` (Part `{series.get('part', '-')}`) | Continuity Hook: {series.get('continuity_hook', '-')}"
-    content = f"""# Publishing Pack — {manifest.get('episode_id', ep_dir.name)}
+    content = f"""# Publishing Pack — {ep_id}
 
 - **Final MP4:** `{final_mp4}`
 - **Duration:** `{total_dur:.2f}s` (`1080×1920`, H.264, `yuv420p`, AAC, watermark-free)
-- **Clip Format:** `{clip_format}`
+- **Clip Format:** `{clip_format}` | **Credit Profile:** `{manifest.get('credit_profile', 'eco')}` | **Flow Credits:** {cr_text}
 - **Pillar:** `{manifest.get('pillar', '')}`{series_line}
 - **Summary Note:** {manifest.get('summary_note', '-')}
 - **AI Disclosure:** {ai_note}
@@ -305,7 +309,7 @@ def main():
         build_audio_mix(ws, voice_mp3, footage_dir, manifest, lines, total_dur, cfg, mixed_audio)
         run_ffmpeg(["-i", str(merged_video), "-i", str(mixed_audio), "-c:v", "copy", "-c:a", "copy", "-movflags", "+faststart", "-shortest", str(final_mp4)])
 
-    pub_path = write_publishing_pack(ep_dir, manifest, final_mp4, total_dur)
+    pub_path = write_publishing_pack(ws, ep_dir, manifest, final_mp4, total_dur)
     update_tracker_csv(ws, manifest, total_dur)
     log_path = upsert_from_episode_dir(ws, ep_dir, status_override="Rendered_Pending_QA")
     print(f"Rendered: {final_mp4} ({final_mp4.stat().st_size / (1024*1024):.2f} MB) | Pack: {pub_path} | Log: {log_path}")

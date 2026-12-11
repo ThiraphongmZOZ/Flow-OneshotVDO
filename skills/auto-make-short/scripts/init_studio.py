@@ -15,6 +15,7 @@ from pathlib import Path
 import requests
 
 from _common import REPO_ROOT, SCRIPTS_DIR
+from credit_guard import ensure_credit_ledger
 from log_episode import ensure_episode_log
 
 FONT_URLS = {
@@ -55,6 +56,7 @@ def main():
         "04_SHARED_ASSETS/Overlays",
         "04_SHARED_ASSETS/SFX",
         "04_SHARED_ASSETS/BGM",
+        "04_SHARED_ASSETS/Flow_Library",
         "04_SHARED_ASSETS/Brand_Kit/fonts",
         "05_EXPORTS_READY/To_Publish",
         "05_EXPORTS_READY/Published_Archive",
@@ -97,6 +99,8 @@ def main():
 
     log_path = ensure_episode_log(ws)
     print(f"  [OK] Ready: 01_BRANDING_AND_PLAN/{log_path.name}")
+    ledger_path = ensure_credit_ledger(ws)
+    print(f"  [OK] Ready: 01_BRANDING_AND_PLAN/{ledger_path.name}")
 
     if not args.skip_fonts:
         download_fonts(ws / "04_SHARED_ASSETS" / "Brand_Kit" / "fonts")

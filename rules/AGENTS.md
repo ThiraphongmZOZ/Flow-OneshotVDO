@@ -19,7 +19,13 @@ When producing vertical short-form videos (YouTube Shorts & TikTok) using the `a
    - **Cross-platform clean narration by default:** Avoid platform-specific shopping phrases inside main narration so one `.mp4` cross-posts cleanly to both YouTube Shorts and TikTok (put TikTok basket links/CTAs in `publishing_pack.md`, unless `tiktok_only_cta: true` is explicitly requested).
    - **Safe Zone 9:16 & Thai typography:** Render subtitles with Chrome Headless RGBA overlays (`Kanit-ExtraBold` / `IBM Plex Sans Thai Bold`) inside `X: 70–910 px`, `Y: 250–1450 px` so vowels/tone marks never collide and platform UI never obscures text or price badges.
 
-4. **Natural Voiceover Priority:**
+4. **Google Flow Credit Discipline (Save 60–85% Credits Without Losing Quality):**
+   - **Always pass `count: 1` and `resolution: "720p"`** on `flow_generate` (never rely on Flow's default `count: 2` which doubles cost).
+   - Default to **`Veo 3.1 - Lite` (`8s` = `10 cr` flat)** for Hook & Hero shots, and extract a 2nd beat at `0 cr` via `flow_slice` + reuse evergreen clips via `library_clip` (`04_SHARED_ASSETS/Flow_Library/`) + real `yt_clip` / `screen_video` / `stock_video` (`0 cr`). Reserve **`Omni 1.2 Flash`** (`5s–8s` max — NEVER `>10s` double-rate zone!) only for character-locked continuity scenes.
+   - Run `credit_guard.py check` before queuing Flow jobs and log every actual generation via `credit_guard.py record` so `01_BRANDING_AND_PLAN/CREDIT_LEDGER.md` tracks daily/monthly remaining budget accurately.
+   - In QA Loop, exhaust **0-credit fixes** first (subtitle/badge/trim/real clip swap) and respect `max_retries_per_episode`.
+
+5. **Natural Voiceover Priority:**
    - Prefer **Google Flow Voice** (`flow_voice_preview` with `voices/achird`, `voices/fenrir`, `voices/charon`, or `voices/aoede`, stitched via `stitch_flow_voices.py`) or **Gemini 2.5 Flash TTS** (`--engine gemini`) over robotic fallback TTS.
    - Mute all Fair Use third-party footage (`yt_clip` / `stock_video`) 100%; optionally preserve genuine ambient audio on Google Flow `ai_video` shots via `keep_ambient_audio: true` (`-18 dB`).
    - Always flag AI disclosure reminders in `publishing_pack.md` whenever photorealistic AI video shots are included.

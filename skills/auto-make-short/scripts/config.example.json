@@ -32,9 +32,56 @@
   },
   "flow_mcp": {
     "enabled": true,
-    "default_model": "Omni 1.2 Flash",
+    "default_model": "Veo 3.1 - Lite",
+    "series_model": "Omni 1.2 Flash",
+    "default_count": 1,
+    "default_resolution": "720p",
+    "default_duration_lite": "8s",
+    "default_duration_omni": "5s",
     "approval_gate_before_generate": true,
     "thai_voice_test_first_shot": true
+  },
+  "credit_budget": {
+    "enabled": true,
+    "plan_tier": "standard",
+    "default_profile": "eco",
+    "daily_credit_limit": 50,
+    "monthly_credit_limit": 1000,
+    "enforce_count_one": true,
+    "block_omni_over_10s": true,
+    "profiles": {
+      "eco": {
+        "label": "ประหยัดสุด (Eco — 10-20 cr/คลิป)",
+        "max_ai_video_shots": 2,
+        "max_credits_per_episode": 25,
+        "max_retries_per_episode": 1,
+        "allowed_models": ["Veo 3.1 - Lite", "Omni 1.2 Flash"],
+        "preferred_model": "Veo 3.1 - Lite"
+      },
+      "balanced": {
+        "label": "สมดุลคุณภาพ-งบ (Balanced — 20-35 cr/คลิป)",
+        "max_ai_video_shots": 3,
+        "max_credits_per_episode": 45,
+        "max_retries_per_episode": 2,
+        "allowed_models": ["Veo 3.1 - Lite", "Omni 1.2 Flash"],
+        "preferred_model": "Veo 3.1 - Lite"
+      },
+      "series": {
+        "label": "ซีรีส์หลายซีนต่อเนื่อง (Series — 40-75 cr/คลิป)",
+        "max_ai_video_shots": 5,
+        "max_credits_per_episode": 80,
+        "max_retries_per_episode": 2,
+        "allowed_models": ["Veo 3.1 - Lite", "Omni 1.2 Flash"],
+        "preferred_model": "Omni 1.2 Flash"
+      }
+    },
+    "model_costs": {
+      "veo_3_1_lite_flat": { "standard": 10, "ultra": 5 },
+      "omni_1_2_flash_per_sec_720p": 3,
+      "omni_1_2_flash_per_sec_360p": 1,
+      "omni_1_2_flash_over_10s_multiplier": 2,
+      "fallback_unknown_video_flat": 25
+    }
   },
   "visual_sources": {
     "mode": "video_first_100pct",
