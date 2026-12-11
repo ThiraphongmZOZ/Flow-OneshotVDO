@@ -171,7 +171,7 @@ def main():
     parser.add_argument("--import-audio", type=Path, default=None, help="Import WAV/MP3 from Google AI Studio or mic")
     parser.add_argument("--voice", default=None, help="Voice name override")
     parser.add_argument("--rate", default="+10%", help="edge-tts rate")
-    parser.add_argument("--speed", type=float, default=1.04, help="Speed multiplier for imported/Gemini audio")
+    parser.add_argument("--speed", type=float, default=None, help="Speed multiplier for imported/Gemini audio (default from config.json align_speed=1.18)")
     parser.add_argument("--gap", type=float, default=0.11, help="Inter-line gap (seconds)")
     parser.add_argument("--keep-silence", action="store_true", help="Do not trim silence (edge-tts)")
     args = parser.parse_args()
@@ -180,20 +180,21 @@ def main():
     ep_dir = script_path.parent
     ws = resolve_workspace(args.workspace, hint_path=ep_dir)
     cfg = load_config(ws)
+    speed_val = args.speed if args.speed is not None else float(cfg.get("voice", {}).get("align_speed", 1.18))
 
     if args.import_audio:
-        align_and_export(ep_dir, args.import_audio.resolve(), gap_sec=args.gap, speed=args.speed, source_label="imported-wav")
+        align_and_export(ep_dir, args.import_audio.resolve(), gap_sec=args.gap, speed=speed_val, source_label="imported-wav")
         return
 
     has_gemini_key = bool(os.environ.get("GEMINI_API_KEY") or cfg.get("voice", {}).get("gemini_api_key", "").strip())
     if args.engine == "gemini" or (args.engine == "auto" and has_gemini_key):
         raw_wav = synthesize_gemini_tts_api(script_path, cfg, voice_override=args.voice)
-        align_and_export(ep_dir, raw_wav, gap_sec=args.gap, speed=args.speed, source_label=f"gemini-tts:{args.voice or cfg.get('voice', {}).get('gemini_voice', 'Puck')}")
+        align_and_export(ep_dir, raw_wav, gap_sec=args.gap, speed=speed_val, source_label=f"gemini-tts:{args.voice or cfg.get('voice', {}).get('gemini_voice', 'Puck')}")
         return
 
     existing_raw = ep_dir / "02_audio_and_srt" / "raw_source.wav"
     if args.engine == "auto" and existing_raw.exists():
-        align_and_export(ep_dir, existing_raw, gap_sec=args.gap, speed=args.speed, source_label="raw-source-wav")
+        align_and_export(ep_dir, existing_raw, gap_sec=args.gap, speed=speed_val, source_label="raw-source-wav")
         return
 
     voice_name = VOICE_MAP.get((args.voice or "male").lower(), args.voice or "th-TH-NiwatNeural")
