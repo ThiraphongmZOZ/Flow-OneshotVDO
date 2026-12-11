@@ -1,0 +1,53 @@
+{
+  "episode_id": "EP01",
+  "title": "Turn 100-Page PDFs into Free Podcasts with NotebookLM",
+  "pillar": "2_AI_Trick",
+  "reference_url": "https://notebooklm.google.com",
+  "audio_mode": "voiceover_mix",
+  "hook_headline": "เปลี่ยน PDF ร้อยหน้า\nเป็นพอดแคสต์ฟรี!",
+  "hook_headline_until_sec": 4.2,
+  "bgm": "04_SHARED_ASSETS/BGM/tech_pulse_default.wav",
+  "bgm_volume_db": -24.0,
+  "publishing": {
+    "yt_title": "เปลี่ยน PDF ร้อยหน้า เป็นพอดแคสต์ฟังฟรีด้วย AI! #shorts",
+    "yt_title_alt": "ทริค AI ฟรีจาก Google อ่านเอกสารแทนคุณเป็นรายการวิทยุ #shorts",
+    "yt_pinned_comment": "ชื่อเว็บ: notebooklm.google.com ล็อกอินด้วย Gmail ใช้ฟรีได้เลยครับ!",
+    "tiktok_caption": "ขี้เกียจอ่าน PDF ยาวๆ ใช้ตัวนี้เลยครับ NotebookLM ของฟรีจาก Google โยนไฟล์ลงไป ทำเป็นพอดแคสต์ 2 พิธีกรคุยสรุปให้ฟัง! #ทริคAI #NotebookLM #ไอทีน่ารู้",
+    "tiktok_pinned_comment": "ชื่อเว็บ notebooklm.google.com ใช้ฟรีทั้งคอมและมือถือเลยครับ",
+    "affiliate_product": "-",
+    "affiliate_search": "-"
+  },
+  "shots": [
+    {
+      "index": 1,
+      "section": "H",
+      "visual_type": "ai_video",
+      "keep_ambient_audio": true,
+      "flow_prompt": "Vertical 9:16 cinematic tech video on a bright study desk: a hand pushes aside a towering stack of printed white PDF documents as glowing cyan soundwaves rise from a laptop. Clean top/bottom breathing room, no text. Sound: paper slide and subtle chime, no speech.",
+      "highlight_words": ["หยุดเสียเวลา", "เอกสารเป็นร้อยหน้า"],
+      "highlight_color": "yellow",
+      "sfx": "whoosh",
+      "visual_cue": {"type": "none"}
+    },
+    {
+      "index": 2,
+      "section": "B",
+      "visual_type": "screen_video",
+      "url": "https://notebooklm.google.com",
+      "highlight_words": ["NotebookLM", "ฟรี"],
+      "highlight_color": "cyan",
+      "sfx": "ding",
+      "visual_cue": {"type": "badge", "x": 490, "y": 400, "color": "#00E5FF", "label": "NotebookLM (ฟรี)"}
+    },
+    {
+      "index": 3,
+      "section": "R",
+      "visual_type": "stock_video",
+      "search_query": "person wearing earbuds listening podcast relaxing sunset",
+      "highlight_words": ["เสียบหูฟัง", "ไม่ต้องนั่งอ่านเอง"],
+      "highlight_color": "yellow",
+      "sfx": "pop",
+      "visual_cue": {"type": "none"}
+    }
+  ]
+}

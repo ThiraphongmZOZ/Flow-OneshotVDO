@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tech Shorts Studio — โต๊ะทำงานผลิตคลิปสั้น</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F5F7FA;
+      --surface: #FFFFFF;
+      --surface-muted: #EEF2F6;
+      --ink: #111827;
+      --ink-secondary: #475569;
+      --ink-tertiary: #64748B;
+      --border: #DCE2EA;
+      --border-strong: #CBD5E1;
+      --accent: #1D4ED8;
+      --accent-soft: #EFF6FF;
+      --danger: #DC2626;
+      --danger-soft: #FEF2F2;
+      --pass: #047857;
+      --pass-soft: #ECFDF5;
+      --warn: #B45309;
+      --warn-soft: #FFFBEB;
+      --font-sans: "IBM Plex Sans Thai", "Segoe UI", Tahoma, sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Top Studio Transport Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 0 24px;
+      height: 60px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--ink);
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      color: var(--ink-tertiary);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: stretch;
+      height: 60px;
+      gap: 4px;
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 0 16px;
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: color 120ms ease, border-color 120ms ease;
+    }
+
+    .nav-tab:hover { color: var(--ink); }
+
+    .nav-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .topbar-status {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-secondary);
+      background: var(--surface-muted);
+      padding: 5px 10px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    /* Main Workspace Container */
+    .workspace {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Shared Controls */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 500;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+
+    .btn:hover { background: var(--surface-muted); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover { background: #1E40AF; border-color: #1E40AF; }
+
+    .btn-sm { padding: 5px 10px; font-size: 13px; }
+
+    .mono { font-family: var(--font-mono); }
+
+    /* View 1: Split NLE Workbench */
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) 390px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .panel-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .panel-body { padding: 20px; }
+
+    .preset-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      padding: 6px 11px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .preset-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Live Telemetry Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: #FAFBFD;
+    }
+
+    .telemetry-cell {
+      padding: 12px 16px;
+      border-right: 1px solid var(--border);
+    }
+
+    .telemetry-cell:last-child { border-right: none; }
+
+    .telemetry-label {
+      font-size: 12px;
+      color: var(--ink-tertiary);
+      margin-bottom: 2px;
+    }
+
+    .telemetry-value {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .telemetry-value.ok { color: var(--pass); }
+    .telemetry-value.warn { color: var(--warn); }
+    .telemetry-value.bad { color: var(--danger); }
+
+    /* H.C.B.R. Form */
+    .field-group { margin-bottom: 16px; }
+    .field-group:last-child { margin-bottom: 0; }
+
+    .field-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .field-label {
+      font-weight: 600;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hcbr-tag {
+      display: inline-block;
+      width: 22px;
+      height: 22px;
+      line-height: 22px;
+      text-align: center;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .hcbr-tag.tag-h { background: var(--danger); }
+    .hcbr-tag.tag-c { background: var(--ink-secondary); }
+    .hcbr-tag.tag-b { background: var(--warn); }
+    .hcbr-tag.tag-r { background: var(--accent); }
+
+    .field-hint {
+      font-size: 12px;
+      color: var(--ink-tertiary);
+      font-family: var(--font-mono);
+    }
+
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 9px 12px;
+      background: var(--surface);
+      transition: border-color 120ms ease;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 68px;
+      line-height: 1.6;
+    }
+
+    .speed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 14px;
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .speed-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    /* Right Pane: Live 9:16 Broadcast Monitor */
+    .monitor-column {
+      position: sticky;
+      top: 84px;
+    }
+
+    .monitor-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      padding: 6px 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .seg-btn.active {
+      background: var(--ink);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    .phone-stage {
+      display: flex;
+      justify-content: center;
+      background: #E8EDF4;
+      border-radius: 8px;
+      padding: 16px 12px;
+      border: 1px solid var(--border);
+    }
+
+    .viewport-9x16 {
+      position: relative;
+      width: 288px;
+      height: 512px;
+      background: #141B29;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 3px solid #1E293B;
+      color: #FFFFFF;
+      user-select: none;
+    }
+
+    /* Subtle grid representing video footage area */
+    .footage-backdrop {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .footage-label {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: rgba(255,255,255,0.22);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    /* Safe Zone Guides (exact proportional mapping of 1080x1920 -> 288x512, scale = 0.2667) */
+    .sz-layer { position: absolute; inset: 0; pointer-events: none; }
+    .sz-layer.hidden { display: none; }
+
+    .sz-top {
+      position: absolute; top: 0; left: 0; right: 0; height: 67px;
+      background: rgba(220, 38, 38, 0.28);
+      border-bottom: 1px dashed rgba(248, 113, 113, 0.9);
+    }
+    .sz-bottom {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 125px;
+      background: rgba(220, 38, 38, 0.28);
+      border-top: 1px dashed rgba(248, 113, 113, 0.9);
+    }
+    .sz-right {
+      position: absolute; top: 67px; bottom: 125px; right: 0; width: 45px;
+      background: rgba(220, 38, 38, 0.24);
+      border-left: 1px dashed rgba(248, 113, 113, 0.9);
+    }
+    .sz-safe-box {
+      position: absolute; top: 67px; bottom: 125px; left: 18px; right: 45px;
+      border: 1.5px dashed rgba(16, 185, 129, 0.9);
+    }
+
+    /* Live Hook & Subtitle on Monitor */
+    .preview-hook {
+      position: absolute;
+      top: 82px;
+      left: 22px;
+      right: 50px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #FFE600;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.95), 0 0 2px #000;
+      padding: 4px 6px;
+    }
+
+    .preview-subtitle {
+      position: absolute;
+      top: 304px;
+      left: 22px;
+      right: 50px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #FFFFFF;
+      text-shadow:
+        -1.5px -1.5px 0 #000,
+        1.5px -1.5px 0 #000,
+        -1.5px 1.5px 0 #000,
+        1.5px 1.5px 0 #000,
+        0 2px 6px rgba(0,0,0,0.9);
+      padding: 4px 6px;
+    }
+
+    /* Platform HUD Overlays */
+    .hud-layer { position: absolute; inset: 0; pointer-events: none; }
+    .hud-layer.hidden { display: none; }
+
+    .hud-top {
+      position: absolute; top: 14px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: rgba(255,255,255,0.75);
+    }
+
+    .hud-rail {
+      position: absolute; right: 8px; bottom: 126px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+
+    .hud-dot {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.3);
+      display: grid; place-items: center;
+      font-size: 10px; font-weight: 600;
+    }
+
+    .hud-bottom {
+      position: absolute; left: 12px; right: 52px; bottom: 14px;
+      font-size: 11px; line-height: 1.35;
+      color: rgba(255,255,255,0.9);
+    }
+
+    .hud-shop-pill {
+      display: inline-block;
+      margin-bottom: 6px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(245, 158, 11, 0.92);
+      color: #111827;
+      font-weight: 700;
+      font-size: 10px;
+    }
+
+    .line-stepper {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .sub-warning {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      background: var(--pass-soft);
+      color: var(--pass);
+      border: 1px solid #A7F3D0;
+    }
+
+    .sub-warning.alert {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: #FDE68A;
+    }
+
+    /* View 2: Production Board */
+    .board-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    th {
+      background: #FAFBFD;
+      border-bottom: 1px solid var(--border);
+      padding: 11px 14px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    td {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .pillar-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .p1 { background: #FEF3C7; color: #92400E; }
+    .p2 { background: #DBEAFE; color: #1E40AF; }
+    .p3 { background: #E0E7FF; color: #3730A3; }
+
+    .status-select {
+      width: auto;
+      padding: 4px 8px;
+      font-size: 13px;
+      border-radius: 5px;
+    }
+
+    .add-ep-bar {
+      display: grid;
+      grid-template-columns: 90px 1.6fr 170px 1fr auto;
+      gap: 10px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+
+    /* View 3: KPI Doctor */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .meter-block { margin-bottom: 20px; }
+
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .meter-track {
+      position: relative;
+      height: 12px;
+      background: var(--surface-muted);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 6px;
+      transition: width 200ms ease, background 200ms ease;
+    }
+
+    .meter-target {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--ink);
+    }
+
+    .verdict-box {
+      padding: 16px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .verdict-box.pass { background: var(--pass-soft); border-color: #A7F3D0; }
+    .verdict-box.warn { background: var(--warn-soft); border-color: #FDE68A; }
+    .verdict-box.fail { background: var(--danger-soft); border-color: #FECACA; }
+
+    .verdict-title { font-size: 17px; font-weight: 700; margin: 0 0 6px; }
+    .rx-list { margin: 10px 0 0; padding-left: 20px; }
+    .rx-list li { margin-bottom: 6px; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 150ms ease, transform 150ms ease;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1024px) {
+      .workbench-grid, .kpi-grid { grid-template-columns: 1fr; }
+      .monitor-column { position: static; }
+      .add-ep-bar { grid-template-columns: 1fr; }
+      .topbar { height: auto; padding: 12px 16px; flex-wrap: wrap; }
+      .nav-tabs { height: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">9:16</div>
+      <div>
+        <div class="brand-title">Tech Shorts Studio</div>
+        <div class="brand-sub">โต๊ะผลิตคลิปสั้น YouTube Shorts และ TikTok</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="เครื่องมือหลัก">
+      <button class="nav-tab active" data-view="script-lab">ห้องสคริปต์และกรอบ 9:16</button>
+      <button class="nav-tab" data-view="board">ตารางคิว 30 วัน</button>
+      <button class="nav-tab" data-view="kpi">ห้องวินิจฉัย KPI</button>
+    </nav>
+
+    <div class="topbar-status" id="boardProgressSummary">พร้อมผลิต 0/20 ตอน</div>
+  </header>
+
+  <main class="workspace">
+    <!-- VIEW 1: SCRIPT LAB & 9:16 MONITOR -->
+    <section id="view-script-lab" class="view active">
+      <div class="workbench-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h1 class="panel-title">เขียนและจับเวลาสคริปต์ H.C.B.R.</h1>
+            <div class="preset-bar">
+              <button class="preset-btn active" data-preset="ep01">EP01 แอร์เก่า Smart IR</button>
+              <button class="preset-btn" data-preset="ep02">EP02 NotebookLM</button>
+              <button class="preset-btn" data-preset="ep03">EP03 ยางไร้ลม</button>
+              <button class="preset-btn" data-preset="blank">เริ่มใหม่</button>
+            </div>
+          </div>
+
+          <div class="telemetry-strip">
+            <div class="telemetry-cell">
+              <div class="telemetry-label">ความยาวพากย์โดยประมาณ</div>
+              <div class="telemetry-value" id="statDuration">00:35</div>
+            </div>
+            <div class="telemetry-cell">
+              <div class="telemetry-label">จำนวนบรรทัด / ซับ</div>
+              <div class="telemetry-value" id="statLines">11</div>
+            </div>
+            <div class="telemetry-cell">
+              <div class="telemetry-label">ช็อตขั้นต่ำ (ทุก 3.5 วิ)</div>
+              <div class="telemetry-value" id="statShots">10</div>
+            </div>
+            <div class="telemetry-cell">
+              <div class="telemetry-label">เป้า AVD (Golden Number)</div>
+              <div class="telemetry-value" id="statAvdTarget">90%+</div>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <div class="field-group">
+              <div class="field-head">
+                <label class="field-label" for="hookHeadline">ข้อความพาดหัวเปิดคลิป (ขึ้นค้าง 0–3 วินาทีแรก)</label>
+                <span class="field-hint">แนะนำไม่เกิน 36 ตัวอักษร</span>
+              </div>
+              <input type="text" id="hookHeadline" />
+            </div>
+
+            <div class="field-group">
+              <div class="field-head">
+                <label class="field-label" for="secH"><span class="hcbr-tag tag-h">H</span> Hook — เปิดปมหยุดนิ้ว</label>
+                <span class="field-hint" id="durH">~0.0 วิ (เป้า 3–5 วิ)</span>
+              </div>
+              <textarea id="secH" rows="2"></textarea>
+            </div>
+
+            <div class="field-group">
+              <div class="field-head">
+                <label class="field-label" for="secC"><span class="hcbr-tag tag-c">C</span> Context — ปูสถานการณ์/ปัญหา</label>
+                <span class="field-hint" id="durC">~0.0 วิ (เป้า 8–12 วิ)</span>
+              </div>
+              <textarea id="secC" rows="3"></textarea>
+            </div>
+
+            <div class="field-group">
+              <div class="field-head">
+                <label class="field-label" for="secB"><span class="hcbr-tag tag-b">B</span> But — ประโยคหักมุม</label>
+                <span class="field-hint" id="durB">~0.0 วิ (เป้า 3–5 วิ)</span>
+              </div>
+              <textarea id="secB" rows="2"></textarea>
+            </div>
+
+            <div class="field-group">
+              <div class="field-head">
+                <label class="field-label" for="secR"><span class="hcbr-tag tag-r">R</span> Reveal — เฉลยผลลัพธ์และปิดจบ</label>
+                <span class="field-hint" id="durR">~0.0 วิ (เป้า 12–18 วิ)</span>
+              </div>
+              <textarea id="secR" rows="4"></textarea>
+            </div>
+
+            <div class="speed-row">
+              <div class="speed-control">
+                <label for="speechSpeed">ความเร็วเสียงพากย์:</label>
+                <input type="range" id="speechSpeed" min="0.9" max="1.3" step="0.05" value="1.10" style="width:120px" />
+                <span class="mono" id="speedLabel">1.10x (+10%)</span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn" id="copyScriptBtn">คัดลอกบทพากย์</button>
+                <button class="btn btn-primary" id="downloadScriptBtn">ดาวน์โหลด voiceover_script.txt</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE 9:16 MONITOR -->
+        <aside class="panel monitor-column">
+          <div class="panel-header">
+            <h2 class="panel-title">จอจำลอง 9:16 และ Safe Zone</h2>
+            <span class="mono" style="font-size:12px; color:var(--ink-tertiary)">1080×1920</span>
+          </div>
+          <div class="panel-body">
+            <div class="monitor-controls">
+              <button class="seg-btn active" data-hud="tiktok">TikTok + ตะกร้า</button>
+              <button class="seg-btn" data-hud="yt">YT Shorts</button>
+              <button class="seg-btn" data-hud="none">ซ่อน HUD</button>
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:12px; cursor:pointer;">
+              <input type="checkbox" id="toggleSafeZone" checked />
+              แสดงกรอบแดง-เขียว Safe Zone (พิกัดเดียวกับไฟล์ PNG)
+            </label>
+
+            <div class="phone-stage">
+              <div class="viewport-9x16">
+                <div class="footage-backdrop"></div>
+                <div class="footage-label">พื้นที่ฟุตเทจ / อัดหน้าจอ<br/>เปลี่ยนภาพทุก 3–4 วิ</div>
+
+                <div class="sz-layer" id="szLayer">
+                  <div class="sz-top"></div>
+                  <div class="sz-bottom"></div>
+                  <div class="sz-right"></div>
+                  <div class="sz-safe-box"></div>
+                </div>
+
+                <div class="preview-hook" id="monitorHook"></div>
+                <div class="preview-subtitle" id="monitorSub"></div>
+
+                <!-- TikTok HUD -->
+                <div class="hud-layer" id="hudTiktok">
+                  <div class="hud-top"><span>กำลังติดตาม</span><strong style="color:#fff">สำหรับคุณ</strong><span>ค้นหา</span></div>
+                  <div class="hud-rail">
+                    <div class="hud-dot">ช่อง</div>
+                    <div class="hud-dot">♥</div>
+                    <div class="hud-dot">💬</div>
+                    <div class="hud-dot">🔖</div>
+                    <div class="hud-dot">↗</div>
+                  </div>
+                  <div class="hud-bottom">
+                    <div class="hud-shop-pill">ตะกร้าสินค้า • Smart IR Blaster</div>
+                    <div><strong>@techshorts.th</strong></div>
+                    <div style="opacity:.85">แอร์เก่าสั่งเปิดผ่านมือถือได้ในงบหลักร้อย #แกดเจ็ต</div>
+                  </div>
+                </div>
+
+                <!-- YT Shorts HUD -->
+                <div class="hud-layer hidden" id="hudYt">
+                  <div class="hud-top"><span>Shorts</span><span>ค้นหา • • •</span></div>
+                  <div class="hud-rail">
+                    <div class="hud-dot">👍</div>
+                    <div class="hud-dot">👎</div>
+                    <div class="hud-dot">💬</div>
+                    <div class="hud-dot">↗</div>
+                  </div>
+                  <div class="hud-bottom">
+                    <div><strong>@techshorts.th</strong> <span style="background:#fff;color:#000;padding:1px 6px;border-radius:10px;font-weight:600;margin-left:4px;">ติดตาม</span></div>
+                    <div style="margin-top:3px">แอร์เก่า 10 ปี สั่งเปิดผ่านมือถือได้! #shorts</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="line-stepper">
+              <button class="btn btn-sm" id="prevLineBtn">บรรทัดก่อนหน้า</button>
+              <span class="mono" id="lineCounter">1 / 11</span>
+              <button class="btn btn-sm" id="nextLineBtn">บรรทัดถัดไป</button>
+            </div>
+            <div class="sub-warning" id="subLengthCheck">ความยาวซับบรรทัดนี้กำลังดี อ่านจบในสายตาเดียว</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW 2: 30-DAY PRODUCTION BOARD -->
+    <section id="view-board" class="view">
+      <div class="add-ep-bar">
+        <input type="text" id="newEpId" placeholder="EP21" />
+        <input type="text" id="newEpTitle" placeholder="ชื่อตอน / Hook หลักของคลิป" />
+        <select id="newEpPillar">
+          <option value="P1">P1 แกดเจ็ต Affiliate</option>
+          <option value="P2">P2 ทริค AI / ฟรี</option>
+          <option value="P3">P3 เรื่องเล่านวัตกรรม</option>
+        </select>
+        <input type="text" id="newEpNote" placeholder="หมายเหตุ / สินค้าตะกร้า" />
+        <button class="btn btn-primary" id="addEpBtn">เพิ่มตอนใหม่</button>
+      </div>
+
+      <div class="board-toolbar">
+        <div class="filter-pills">
+          <button class="preset-btn active" data-filter="ALL">ทั้งหมด</button>
+          <button class="preset-btn" data-filter="P1">P1 แกดเจ็ต Affiliate</button>
+          <button class="preset-btn" data-filter="P2">P2 ทริค AI / ฟรี</button>
+          <button class="preset-btn" data-filter="P3">P3 เรื่องเล่านวัตกรรม</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-sm" id="resetBoardBtn">คืนค่าเริ่มต้น 20 ตอน</button>
+          <button class="btn btn-primary btn-sm" id="exportCsvBtn">ส่งออก CSV (เปิดใน Excel)</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:76px">ตอน</th>
+              <th style="width:155px">เสาหลัก</th>
+              <th>หัวข้อคลิป (Hook Concept)</th>
+              <th style="width:155px">สถานะงาน</th>
+              <th>เป้าหมาย / หมายเหตุ</th>
+            </tr>
+          </thead>
+          <tbody id="boardBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW 3: KPI GOLDEN NUMBERS DOCTOR -->
+    <section id="view-kpi" class="view">
+      <div class="kpi-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">กรอกสถิติคลิปหลังลง 48 ชม.</h2>
+          </div>
+          <div class="panel-body">
+            <div class="field-group">
+              <div class="field-head">
+                <label class="field-label" for="kpiDuration">ความยาวคลิปจริง (วินาที)</label>
+              </div>
+              <input type="number" id="kpiDuration" value="35" min="5" max="90" />
+            </div>
+            <div class="field-group">
+              <div class="field-head">
+                <label class="field-label" for="kpiStay">Stay to Watch (% ดูต่อไม่ปัดหนี)</label>
+                <span class="field-hint">เป้า ≥ 75%</span>
+              </div>
+              <input type="number" id="kpiStay" value="72" min="0" max="100" step="0.5" />
+            </div>
+            <div class="field-group">
+              <div class="field-head">
+                <label class="field-label" for="kpiAvd">AVD (% ระยะเวลาดูเฉลี่ย)</label>
+                <span class="field-hint" id="kpiAvdHint">เป้า ≥ 90%</span>
+              </div>
+              <input type="number" id="kpiAvd" value="94" min="0" max="250" step="1" />
+            </div>
+            <div class="field-group">
+              <div class="field-head">
+                <label class="field-label" for="kpiViews">ยอดวิวรวม 48 ชม. (YT + TikTok)</label>
+              </div>
+              <input type="number" id="kpiViews" value="4800" min="0" step="100" />
+            </div>
+            <div class="field-group">
+              <div class="field-head">
+                <label class="field-label" for="kpiSaves">ยอด Save + Share รวม (ครั้ง)</label>
+              </div>
+              <input type="number" id="kpiSaves" value="160" min="0" step="1" />
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">ผลวินิจฉัยตามสูตร Golden Numbers</h2>
+            <span class="mono" style="font-size:12px; color:var(--ink-tertiary)" id="kpiBracketLabel">ช่วงความยาว 30–44 วิ</span>
+          </div>
+          <div class="panel-body">
+            <div class="verdict-box" id="kpiVerdictBox">
+              <h3 class="verdict-title" id="kpiVerdictTitle">กำลังวิเคราะห์...</h3>
+              <div id="kpiVerdictSummary"></div>
+              <ul class="rx-list" id="kpiRxList"></ul>
+            </div>
+
+            <div class="meter-block">
+              <div class="meter-head">
+                <strong>Stay to Watch (ชี้วัดความแรงของ Hook 3 วิแรก)</strong>
+                <span class="mono" id="meterStayText">72% / เป้า 75%</span>
+              </div>
+              <div class="meter-track">
+                <div class="meter-fill" id="meterStayFill"></div>
+                <div class="meter-target" style="left:75%" title="เกณฑ์ผ่าน 75%"></div>
+              </div>
+            </div>
+
+            <div class="meter-block">
+              <div class="meter-head">
+                <strong>Average View Duration — AVD (ชี้วัดจังหวะเล่าเรื่องและตัดต่อ)</strong>
+                <span class="mono" id="meterAvdText">94% / เป้า 90%</span>
+              </div>
+              <div class="meter-track">
+                <div class="meter-fill" id="meterAvdFill"></div>
+                <div class="meter-target" id="meterAvdTargetMark" style="left:60%"></div>
+              </div>
+            </div>
+
+            <div class="meter-block" style="margin-bottom:0">
+              <div class="meter-head">
+                <strong>Save + Share Rate (โอกาสติดไวรัลและปั่นยอด Affiliate)</strong>
+                <span class="mono" id="meterSaveText">3.33%</span>
+              </div>
+              <div class="meter-track">
+                <div class="meter-fill" id="meterSaveFill"></div>
+                <div class="meter-target" style="left:30%" title="ดีมากเมื่อ ≥ 3%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      ep01: {
+        filename: "EP01_voiceover_script.txt",
+        headline: "แอร์เก่า 10 ปี สั่งเปิดผ่านมือถือได้?!",
+        h: "รู้ไหมครับว่า แอร์รุ่นเก่าที่บ้านคุณ สั่งเปิดผ่านมือถือก่อนถึงบ้านได้\nโดยไม่ต้องเสียเงินซื้อแอร์ใหม่เลย?",
+        c: "ปกติถ้าเราอยากให้ห้องเย็นรอไว้ก่อนกลับถึงบ้าน\nเราต้องยอมจ่ายเงินหลายหมื่น ซื้อแอร์รุ่นใหม่ที่มี Wi-Fi ในตัว\nแถมวันไหนรีบออกจากบ้านแล้วลืมปิดแอร์ ก็ทำได้แค่ทำใจจ่ายค่าไฟบานปลาย",
+        b: "แต่จริงๆ แล้ว คุณแค่ต้องมีกล่องสีดำอันจิ๋วตัวนี้ครับ\nที่เรียกว่า Smart IR Blaster ราคาแค่หลักร้อยเท่านั้น",
+        r: "เจ้าตัวนี้จะทำหน้าที่เป็นรีโมทกลาง เชื่อมกับ Wi-Fi บ้าน\nแล้วยิงสัญญาณอินฟราเรดไปคุมได้ทั้งแอร์ ทีวี และพัดลมรุ่นเก่าทุกยี่ห้อ\nแค่ตั้งค่าในมือถือครั้งเดียว ต่อให้อยู่นอกบ้านก็กดเปิดปิด หรือตั้งเวลาได้ทันที\nประหยัดเงินเปลี่ยนแอร์ไปเป็นหมื่น ใครขี้ลืมปิดแอร์ต้องมีติดบ้านไว้เลยครับ"
+      },
+      ep02: {
+        filename: "EP02_voiceover_script.txt",
+        headline: "เปลี่ยน PDF ร้อยหน้า เป็นพอดแคสต์ฟรี!",
+        h: "หยุดเสียเวลานั่งอ่านไฟล์เอกสารเป็นร้อยหน้าได้แล้วครับ\nเพราะตอนนี้ AI อ่านแล้วสรุปเป็นรายการพอดแคสต์ให้คุณฟังได้ฟรีๆ",
+        c: "เวลาเราต้องอ่านเปเปอร์ยาวๆ คู่มือทำงาน หรือสรุปหนังสือสอบ\nหลายคนมักจะก๊อปข้อความไปให้ AI สรุปเป็นตัวหนังสือ แต่สุดท้ายเราก็ขี้เกียจจ้องหน้าจออ่านอยู่ดี",
+        b: "แต่มีเครื่องมือฟรีจาก Google ที่ชื่อว่า NotebookLM ซึ่งทำได้เหนือกว่านั้นมากครับ",
+        r: "แค่คุณโยนไฟล์ PDF ลิงก์เว็บ หรือคลิป YouTube ลงไป\nแล้วกดปุ่มสร้าง Audio Overview\nระบบจะสร้างเสียงพิธีกรสองคนมานั่งคุยโต้ตอบ สรุปประเด็นสำคัญให้ฟังเหมือนเปิดรายการวิทยุเลยครับ\nแค่เสียบหูฟังตอนขับรถหรืออาบน้ำ ก็เข้าใจเนื้อหาทั้งหมดได้แบบไม่ต้องนั่งอ่านเอง\nเซฟคลิปนี้เก็บไว้ใช้ได้เลย ชื่อเว็บ NotebookLM ครับ"
+      },
+      ep03: {
+        filename: "EP03_voiceover_script.txt",
+        headline: "ทำไม \"ยางไร้ลม\" ถึงยังไม่ถูกเอามาใช้จริง?",
+        h: "ยางรถยนต์ที่ไม่ต้องเติมลมและไม่มีวันรั่ว ถูกคิดค้นมานานแล้ว\nแต่ทำไมวันนี้ เรายังไม่เห็นใครเอามาวิ่งบนถนนจริงสักที?",
+        c: "นี่คือ ยางไร้ลม หรือ Airless Tire ที่บริษัทยักษ์ใหญ่อย่าง Michelin พัฒนาขึ้นมา\nเพื่อแก้ปัญหายางแบน ยางระเบิด และลดขยะยางรถยนต์หลายร้อยล้านเส้นทั่วโลก\nแถมตอนทดสอบ มันยังวิ่งทับตะปูหรือกระแทกหลุมบ่อได้สบายๆ โดยไม่สะทกสะท้านเลยครับ",
+        b: "แต่พอเอามาวิ่งใช้งานจริงบนถนน กลับเจอปัญหาใหญ่ที่แก้ยากกว่าที่คิด",
+        r: "อย่างแรกคือ ซี่โครงยางที่เปิดโล่ง ทำให้เวลาวิ่งความเร็วสูง\nเกิดเสียงดังและแรงสั่นสะเทือนเข้าห้องโดยสารมากกว่ายางปกติเยอะมาก\nแถมถ้าขับลุยโคลน หิมะ หรือหินก้อนเล็กๆ\nมันจะเข้าไปอัดติดในช่องว่างของซี่โครง จนล้อเสียสมดุลและสั่นทันที\nตอนนี้เลยยังจำกัดใช้อยู่แค่ในรถตัก รถกอล์ฟ หรือรถส่งของความเร็วต่ำเท่านั้นครับ\nแต่ถ้าวันหนึ่งแก้ปัญหานี้ได้ คุณกล้าเปลี่ยนมาใช้ยางแบบนี้ไหมครับ?"
+      },
+      blank: {
+        filename: "voiceover_script.txt",
+        headline: "พาดหัวเปิดคลิปสั้นๆ (3 วินาทีแรก)",
+        h: "",
+        c: "",
+        b: "",
+        r: ""
+      }
+    };
+
+    const DEFAULT_BOARD = [
+      { id: "EP01", pillar: "P1", title: "Smart IR Blaster: เปลี่ยนแอร์เก่า 10 ปี ให้สั่งเปิดผ่านมือถือในงบหลักร้อย", status: "เขียนบทแล้ว", note: "Tuya WiFi IR Blaster (Affiliate)" },
+      { id: "EP02", pillar: "P2", title: "NotebookLM: เปลี่ยนไฟล์ PDF ร้อยหน้า เป็นพอดแคสต์ฟังเพลินๆ ฟรี", status: "เขียนบทแล้ว", note: "เน้น Save & Share (อัดจอจริง)" },
+      { id: "EP03", pillar: "P3", title: "Michelin Airless Tire: ทำไมยางรถยนต์ไร้ลมยังไม่วิ่งเต็มถนนสักที?", status: "เขียนบทแล้ว", note: "เน้น YT Shorts Views" },
+      { id: "EP04", pillar: "P1", title: "ปลั๊กไฟอัจฉริยะวัดค่าไฟ: เครื่องใช้ไฟฟ้าไหนแอบกินไฟตอนปิดเครื่อง?", status: "ไอเดีย", note: "Smart Plug Wi-Fi วัดวัตต์" },
+      { id: "EP05", pillar: "P2", title: "Windows Shortcut ลับ (Win+V): กู้ประวัติ Copy ย้อนหลังที่คน 90% ไม่รู้", status: "ไอเดีย", note: "คลิปสั้น 25 วิ ปั่น AVD > 110%" },
+      { id: "EP06", pillar: "P1", title: "Monitor Light Bar: ทำไมคนจัดโต๊ะคอมเลิกใช้โคมไฟตั้งโต๊ะ?", status: "ไอเดีย", note: "โคมไฟติดหน้าจอ (Affiliate)" },
+      { id: "EP07", pillar: "P2", title: "Photopea: แต่งภาพเหมือน Photoshop 90% ฟรีบนเว็บไม่ต้องลงเครื่อง", status: "ไอเดีย", note: "Save สูงในกลุ่มเรียน/ทำงาน" },
+      { id: "EP08", pillar: "P3", title: "ทำไมสาย USB-C หน้าตาเหมือนกัน แต่บางเส้นชาร์จช้าเป็นเต่า?", status: "ไอเดีย", note: "เบื้องหลังชิป E-Marker" },
+      { id: "EP09", pillar: "P1", title: "หัวชาร์จ GaN จิ๋ว: ทำไมเล็กลงครึ่งเดียวแต่ชาร์จโน้ตบุ๊กได้?", status: "ไอเดีย", note: "ต่อยอดจาก EP08 + ตะกร้า" },
+      { id: "EP10", pillar: "P2", title: "Perplexity AI: ค้นข้อมูลทำรายงานพร้อมแหล่งอ้างอิงใน 5 นาที", status: "ไอเดีย", note: "อัดจอเทียบกับ Google" },
+      { id: "EP11", pillar: "P1", title: "เครื่องเป่าลมไร้สาย (Air Duster): เป่าฝุ่นคีย์บอร์ด/ในรถไม่ต้องซื้อกระป๋องทิ้ง", status: "ไอเดีย", note: "ภาพสะใจ + Affiliate" },
+      { id: "EP12", pillar: "P2", title: "TinyWow / ILovePDF: รวมเครื่องมือจัดการไฟล์ PDF และลบพื้นหลังฟรี", status: "ไอเดีย", note: "สายทำงานกด Save แน่นอน" },
+      { id: "EP13", pillar: "P3", title: "ความจริงเรื่อง Airplane Mode: เครื่องบินไม่เคยตกเพราะมือถือ แต่ทำไมยังห้าม?", status: "ไอเดีย", note: "Hook ขัดความเชื่อเดิม" },
+      { id: "EP14", pillar: "P1", title: "ไฟเซนเซอร์แม่เหล็กติดตู้/ทางเดิน: เดินผ่านติดเองไม่ต้องเจาะผนัง", status: "ไอเดีย", note: "ของราคาหลักร้อยปิดการขายง่าย" },
+      { id: "EP15", pillar: "P2", title: "Adobe Podcast Enhance: เปลี่ยนเสียงมือถือในห้องก้องให้ชัดเหมือนไมค์สตูดิโอ", status: "ไอเดีย", note: "เทียบเสียง ก่อน/หลัง ชัดๆ" },
+      { id: "EP16", pillar: "P1", title: "แท่นชาร์จแม่เหล็ก 3-in-1: จบปัญหาสายชาร์จพันกันบนหัวเตียง", status: "ไอเดีย", note: "Affiliate ยอดนิยม" },
+      { id: "EP17", pillar: "P2", title: "เปลี่ยนมือถือเก่าที่วางทิ้งไว้ ให้เป็นกล้องวงจรปิดดูผ่านแอปฟรี", status: "ไอเดีย", note: "ไวรัลสูงมาก" },
+      { id: "EP18", pillar: "P3", title: "ทำไมมือถือไร้ขอบจอได้แล้ว แต่ยังต้องมีรูกล้องหน้า?", status: "ไอเดีย", note: "Under-display Camera" },
+      { id: "EP19", pillar: "P1", title: "แขนจับจอ Monitor Arm: ทำให้โต๊ะแคบดูกว้างขึ้น 2 เท่าและหายปวดคอ", status: "ไอเดีย", note: "สายโต๊ะคอม + ตะกร้า" },
+      { id: "EP20", pillar: "P2", title: "สรุป 3 เว็บ AI ฟรีที่ยอดวิวสูงสุดของช่องในเดือนนี้", status: "ไอเดีย", note: "ปูทางต่อยอดคลิปยาวแนวนอน" }
+    ];
+
+    const STORAGE_KEY = "tech_shorts_studio_board_v1";
+    let currentPresetKey = "ep01";
+    let activeLineIdx = 0;
+    let activeFilter = "ALL";
+    let boardItems = loadBoard();
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    // Navigation
+    document.querySelectorAll(".nav-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("view-" + btn.dataset.view).classList.add("active");
+      });
+    });
+
+    // Thai Duration Estimator (~15.2 Thai/Latin spoken chars per sec at 1.0x normal clear narration)
+    function estimateSeconds(text, speed) {
+      const clean = text.replace(/\s+/g, "").trim();
+      if (!clean) return 0;
+      const lines = text.split("\n").filter(l => l.trim()).length;
+      const baseCharsPerSec = 14.5 * speed;
+      return (clean.length / baseCharsPerSec) + Math.max(0, lines - 1) * 0.14;
+    }
+
+    function getAllLines() {
+      const combined = [
+        document.getElementById("secH").value,
+        document.getElementById("secC").value,
+        document.getElementById("secB").value,
+        document.getElementById("secR").value
+      ].join("\n");
+      return combined.split("\n").map(s => s.trim()).filter(Boolean);
+    }
+
+    function getAvdTarget(sec) {
+      if (sec <= 15) return { target: 150, label: "150%+", bracket: "ต่ำกว่า 15 วิ" };
+      if (sec <= 29) return { target: 100, label: "100%+", bracket: "16–29 วิ" };
+      if (sec <= 44) return { target: 90, label: "90%+", bracket: "30–44 วิ" };
+      return { target: 75, label: "75%+", bracket: "45–60 วิ" };
+    }
+
+    function updateScriptMetrics() {
+      const speed = parseFloat(document.getElementById("speechSpeed").value);
+      const pct = Math.round((speed - 1) * 100);
+      document.getElementById("speedLabel").textContent = `${speed.toFixed(2)}x (${pct >= 0 ? "+" : ""}${pct}%)`;
+
+      const dH = estimateSeconds(document.getElementById("secH").value, speed);
+      const dC = estimateSeconds(document.getElementById("secC").value, speed);
+      const dB = estimateSeconds(document.getElementById("secB").value, speed);
+      const dR = estimateSeconds(document.getElementById("secR").value, speed);
+      const total = dH + dC + dB + dR;
+
+      document.getElementById("durH").textContent = `~${dH.toFixed(1)} วิ (เป้า 3–5 วิ)`;
+      document.getElementById("durC").textContent = `~${dC.toFixed(1)} วิ (เป้า 8–12 วิ)`;
+      document.getElementById("durB").textContent = `~${dB.toFixed(1)} วิ (เป้า 3–5 วิ)`;
+      document.getElementById("durR").textContent = `~${dR.toFixed(1)} วิ (เป้า 12–18 วิ)`;
+
+      const mm = String(Math.floor(total / 60)).padStart(2, "0");
+      const ss = String(Math.round(total % 60)).padStart(2, "0");
+      const durEl = document.getElementById("statDuration");
+      durEl.textContent = `${mm}:${ss}`;
+      durEl.className = "telemetry-value " + (total >= 25 && total <= 44 ? "ok" : total > 50 ? "bad" : "warn");
+
+      const lines = getAllLines();
+      document.getElementById("statLines").textContent = String(lines.length);
+      document.getElementById("statShots").textContent = String(Math.max(1, Math.ceil(total / 3.5)));
+      document.getElementById("statAvdTarget").textContent = getAvdTarget(total).label;
+
+      // Update Live 9:16 Monitor
+      document.getElementById("monitorHook").textContent = document.getElementById("hookHeadline").value || "";
+      if (activeLineIdx >= lines.length) activeLineIdx = Math.max(0, lines.length - 1);
+      const currentLine = lines[activeLineIdx] || "(พิมพ์สคริปต์ด้านซ้ายเพื่อพรีวิวซับไตเติล)";
+      document.getElementById("monitorSub").textContent = currentLine;
+      document.getElementById("lineCounter").textContent = lines.length ? `${activeLineIdx + 1} / ${lines.length}` : "0 / 0";
+
+      const warnEl = document.getElementById("subLengthCheck");
+      if (currentLine.length > 62) {
+        warnEl.textContent = `บรรทัดนี้ยาว ${currentLine.length} ตัวอักษร แนะนำแบ่งเป็น 2 บรรทัดเพื่อให้ซับไม่เกิน 2 แถวบนมือถือ`;
+        warnEl.classList.add("alert");
+      } else {
+        warnEl.textContent = `ความยาว ${currentLine.length} ตัวอักษร อยู่ในกรอบ Safe Zone อ่านจบไว`;
+        warnEl.classList.remove("alert");
+      }
+    }
+
+    function loadPreset(key) {
+      currentPresetKey = key;
+      const p = PRESETS[key];
+      document.getElementById("hookHeadline").value = p.headline;
+      document.getElementById("secH").value = p.h;
+      document.getElementById("secC").value = p.c;
+      document.getElementById("secB").value = p.b;
+      document.getElementById("secR").value = p.r;
+      activeLineIdx = 0;
+      document.querySelectorAll("[data-preset]").forEach(b => b.classList.toggle("active", b.dataset.preset === key));
+      updateScriptMetrics();
+    }
+
+    document.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => loadPreset(b.dataset.preset)));
+    ["hookHeadline", "secH", "secC", "secB", "secR", "speechSpeed"].forEach(id => {
+      document.getElementById(id).addEventListener("input", updateScriptMetrics);
+    });
+
+    document.getElementById("prevLineBtn").addEventListener("click", () => {
+      const lines = getAllLines();
+      if (!lines.length) return;
+      activeLineIdx = (activeLineIdx - 1 + lines.length) % lines.length;
+      updateScriptMetrics();
+    });
+    document.getElementById("nextLineBtn").addEventListener("click", () => {
+      const lines = getAllLines();
+      if (!lines.length) return;
+      activeLineIdx = (activeLineIdx + 1) % lines.length;
+      updateScriptMetrics();
+    });
+
+    // HUD toggles
+    document.querySelectorAll("[data-hud]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-hud]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const mode = btn.dataset.hud;
+        document.getElementById("hudTiktok").classList.toggle("hidden", mode !== "tiktok");
+        document.getElementById("hudYt").classList.toggle("hidden", mode !== "yt");
+      });
+    });
+
+    document.getElementById("toggleSafeZone").addEventListener("change", (e) => {
+      document.getElementById("szLayer").classList.toggle("hidden", !e.target.checked);
+    });
+
+    // Copy & Download Voiceover Script
+    document.getElementById("copyScriptBtn").addEventListener("click", async () => {
+      const text = getAllLines().join("\n");
+      if (!text) return showToast("ยังไม่มีข้อความในสคริปต์");
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("คัดลอกบทพากย์แล้ว");
+      } catch {
+        showToast("เบราว์เซอร์บล็อกการคัดลอก กรุณาใช้ปุ่มดาวน์โหลดแทน");
+      }
+    });
+
+    document.getElementById("downloadScriptBtn").addEventListener("click", () => {
+      const text = getAllLines().join("\n") + "\n";
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = PRESETS[currentPresetKey]?.filename || "voiceover_script.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("ดาวน์โหลดไฟล์บทพากย์แล้ว");
+    });
+
+    // Production Board Logic
+    function loadBoard() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch {}
+      return structuredClone(DEFAULT_BOARD);
+    }
+
+    function saveBoard() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(boardItems)); } catch {}
+      const doneCount = boardItems.filter(x => x.status === "ลงคลิปแล้ว").length;
+      const readyCount = boardItems.filter(x => x.status !== "ไอเดีย").length;
+      document.getElementById("boardProgressSummary").textContent = `ลงแล้ว ${doneCount}/${boardItems.length} ตอน • เดินหน้า ${readyCount}`;
+    }
+
+    const PILLAR_LABEL = {
+      P1: { text: "P1 แกดเจ็ต Affiliate", cls: "p1" },
+      P2: { text: "P2 ทริค AI / ฟรี", cls: "p2" },
+      P3: { text: "P3 เรื่องเล่านวัตกรรม", cls: "p3" }
+    };
+    const STATUS_OPTIONS = ["ไอเดีย", "เขียนบทแล้ว", "ทำเสียง/หาภาพ", "ตัดต่อเสร็จ", "ลงคลิปแล้ว"];
+
+    function renderBoard() {
+      const tbody = document.getElementById("boardBody");
+      const filtered = activeFilter === "ALL" ? boardItems : boardItems.filter(i => i.pillar === activeFilter);
+      tbody.innerHTML = "";
+      filtered.forEach(item => {
+        const tr = document.createElement("tr");
+        const pInfo = PILLAR_LABEL[item.pillar] || PILLAR_LABEL.P1;
+        const optionsHtml = STATUS_OPTIONS.map(s => `<option value="${s}" ${s === item.status ? "selected" : ""}>${s}</option>`).join("");
+        tr.innerHTML = `
+          <td class="mono" style="font-weight:600">${escapeHtml(item.id)}</td>
+          <td><span class="pillar-badge ${pInfo.cls}">${pInfo.text}</span></td>
+          <td style="font-weight:500">${escapeHtml(item.title)}</td>
+          <td><select class="status-select" data-ep="${escapeHtml(item.id)}">${optionsHtml}</select></td>
+          <td style="color:var(--ink-secondary); font-size:13px">${escapeHtml(item.note)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll(".status-select").forEach(sel => {
+        sel.addEventListener("change", () => {
+          const target = boardItems.find(x => x.id === sel.dataset.ep);
+          if (target) {
+            target.status = sel.value;
+            saveBoard();
+            showToast(`อัปเดต ${target.id} เป็น "${sel.value}"`);
+          }
+        });
+      });
+      saveBoard();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    document.querySelectorAll("[data-filter]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll("[data-filter]").forEach(b => b.classList.toggle("active", b.dataset.filter === activeFilter));
+        renderBoard();
+      });
+    });
+
+    document.getElementById("addEpBtn").addEventListener("click", () => {
+      const id = document.getElementById("newEpId").value.trim() || `EP${String(boardItems.length + 1).padStart(2, "0")}`;
+      const title = document.getElementById("newEpTitle").value.trim();
+      const pillar = document.getElementById("newEpPillar").value;
+      const note = document.getElementById("newEpNote").value.trim();
+      if (!title) return showToast("กรุณากรอกชื่อตอนก่อนเพิ่ม");
+      boardItems.push({ id, pillar, title, status: "ไอเดีย", note });
+      document.getElementById("newEpId").value = "";
+      document.getElementById("newEpTitle").value = "";
+      document.getElementById("newEpNote").value = "";
+      renderBoard();
+      showToast(`เพิ่มตอน ${id} ลงตารางแล้ว`);
+    });
+
+    document.getElementById("resetBoardBtn").addEventListener("click", () => {
+      boardItems = structuredClone(DEFAULT_BOARD);
+      renderBoard();
+      showToast("คืนค่ารายการ 20 ตอนเริ่มต้นแล้ว");
+    });
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const header = ["Episode_ID", "Pillar", "Title", "Status", "Notes"];
+      const rows = boardItems.map(i => [i.id, i.pillar, i.title, i.status, i.note].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
+      const csv = "\uFEFF" + [header.join(","), ...rows].join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Content_Tracker_Export.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("ส่งออกไฟล์ CSV เรียบร้อย");
+    });
+
+    // KPI Golden Numbers Doctor
+    function evaluateKpi() {
+      const dur = Math.max(5, parseFloat(document.getElementById("kpiDuration").value) || 35);
+      const stay = Math.max(0, Math.min(100, parseFloat(document.getElementById("kpiStay").value) || 0));
+      const avd = Math.max(0, parseFloat(document.getElementById("kpiAvd").value) || 0);
+      const views = Math.max(0, parseFloat(document.getElementById("kpiViews").value) || 0);
+      const saves = Math.max(0, parseFloat(document.getElementById("kpiSaves").value) || 0);
+
+      const bracket = getAvdTarget(dur);
+      const stayTarget = 75;
+      const saveRate = views > 0 ? (saves / views) * 100 : 0;
+
+      document.getElementById("kpiAvdHint").textContent = `เป้า ≥ ${bracket.target}%`;
+      document.getElementById("kpiBracketLabel").textContent = `ช่วงความยาว ${bracket.bracket} (เป้า AVD ${bracket.label})`;
+
+      // Meters
+      const stayPass = stay >= stayTarget;
+      const avdPass = avd >= bracket.target;
+
+      document.getElementById("meterStayText").textContent = `${stay.toFixed(1)}% / เป้า ${stayTarget}%`;
+      const stayFill = document.getElementById("meterStayFill");
+      stayFill.style.width = `${Math.min(100, stay)}%`;
+      stayFill.style.background = stayPass ? "var(--pass)" : stay >= 65 ? "var(--warn)" : "var(--danger)";
+
+      const avdScaleMax = Math.max(150, bracket.target + 30);
+      document.getElementById("meterAvdText").textContent = `${avd.toFixed(0)}% / เป้า ${bracket.target}%`;
+      const avdFill = document.getElementById("meterAvdFill");
+      avdFill.style.width = `${Math.min(100, (avd / avdScaleMax) * 100)}%`;
+      avdFill.style.background = avdPass ? "var(--pass)" : avd >= bracket.target - 15 ? "var(--warn)" : "var(--danger)";
+      document.getElementById("meterAvdTargetMark").style.left = `${(bracket.target / avdScaleMax) * 100}%`;
+
+      document.getElementById("meterSaveText").textContent = `${saveRate.toFixed(2)}% (${saves.toLocaleString()} ครั้ง)`;
+      const saveFill = document.getElementById("meterSaveFill");
+      saveFill.style.width = `${Math.min(100, (saveRate / 10) * 100)}%`;
+      saveFill.style.background = saveRate >= 3 ? "var(--pass)" : saveRate >= 1.5 ? "var(--accent)" : "var(--ink-tertiary)";
+
+      // Diagnosis
+      const box = document.getElementById("kpiVerdictBox");
+      const title = document.getElementById("kpiVerdictTitle");
+      const summary = document.getElementById("kpiVerdictSummary");
+      const list = document.getElementById("kpiRxList");
+      const rx = [];
+
+      if (stayPass && avdPass) {
+        box.className = "verdict-box pass";
+        title.textContent = "ผ่านเกณฑ์ Golden Numbers ทั้งคู่ — คลิปนี้มีศักยภาพดันฟีดต่อ!";
+        summary.textContent = "ทั้ง Hook 3 วิแรกและจังหวะเล่าเรื่องผ่านมาตรฐานช่องไวรัล เก็บโครงสร้างนี้เป็นสูตรประจำช่องได้เลย";
+        rx.push("ทำคลิปภาคต่อหรือหัวข้อใกล้เคียงในเสาหลักเดียวกันภายใน 7 วัน (Double Down)");
+        if (saveRate >= 3) rx.push("ยอด Save/Share สูงมาก นำหัวข้อนี้ไปต่อยอดเป็นตอนในคลิปรวมฮิตแนวนอนเดือนหน้าได้");
+        else rx.push("เพิ่มคำชวน Save สั้นๆ ในประโยคสุดท้ายเพื่อดึงแรงส่งบน TikTok ให้มากขึ้นอีก");
+      } else if (!stayPass && avdPass) {
+        box.className = "verdict-box warn";
+        title.textContent = "เนื้อหาดีมาก แต่คนปัดหนีตั้งแต่ 3 วินาทีแรก (แก้เฉพาะ Hook)";
+        summary.textContent = "คนที่หยุดดูแล้วดูจนจบดีมาก แปลว่าเนื้อหาและการตัดต่อผ่าน แต่ปมเปิดคลิปยังไม่แรงพอ";
+        rx.push("เปลี่ยนประโยค Hook ให้จี้ปัญหาหรือขัดความเชื่อเดิมภายใน 2 วินาทีแรก ห้ามเกริ่นนำ");
+        rx.push("เช็คเฟรมแรกของคลิป: ภาพต้องเคลื่อนไหวชัดและมีข้อความพาดหัวขนาดใหญ่บนโซนบนของจอ");
+        rx.push("ลองรีเมกคลิปเดิมนี้ในอีก 2 สัปดาห์โดยเปลี่ยนแค่ 3 วินาทีแรกแล้วเทียบผล");
+      } else if (stayPass && !avdPass) {
+        box.className = "verdict-box warn";
+        title.textContent = "Hook หยุดนิ้วได้แล้ว แต่คนกดออกกลางคลิป (แก้จังหวะตัดต่อและ Context)";
+        summary.textContent = "เปิดเรื่องได้ดีแต่ความน่าสนใจตกระหว่างทาง มักเกิดจากช่วง Context ยาวเกินไปหรือภาพแช่นิ่งนานกว่า 4 วิ";
+        rx.push("เช็คกราฟ Retention ใน YouTube Studio ดูวินาทีที่กราฟหักลง แล้วตัดช่วงนั้นให้กระชับขึ้น 20%");
+        rx.push("ตรวจว่าทุก 3–4 วินาทีมีการเปลี่ยนช็อต ซูม หรือใส่ Visual Cue (ลูกศร/วงกลมแดง) หรือยัง");
+        rx.push("เร่งความเร็วเสียงพากย์เป็น +10% และตัดช่องเงียบหายใจออกให้หมดด้วย generate_voice_srt.py");
+      } else {
+        box.className = "verdict-box fail";
+        title.textContent = "ยังไม่ผ่านทั้ง 2 เกณฑ์ — ปรับตั้งแต่การคัดหัวข้อและโครงสร้าง H.C.B.R.";
+        summary.textContent = "ทั้งอัตราหยุดดูและระยะเวลาดูเฉลี่ยต่ำกว่าเป้า มักเกิดจากหัวข้อเฉพาะกลุ่มเกินไปหรือเล่าแบบอ่านสเปก";
+        rx.push("กลับไปคัดหัวข้อจากคลิป Outlier ต่างประเทศที่ได้คะแนน 4/5 ขึ้นไปก่อนเขียนบท");
+        rx.push("ย่อความยาวคลิปถัดไปให้สั้นลงเหลือ 28–35 วินาที และรีบเข้าจุดหักมุม (But) ภายในวินาทีที่ 14");
+        rx.push("เช็ค Safe Zone ว่าซับไตเติลอ่านง่ายและภาพตรงกับคำพูดทุกประโยคหรือไม่");
+      }
+
+      list.innerHTML = rx.map(item => `<li>${item}</li>`).join("");
+    }
+
+    ["kpiDuration", "kpiStay", "kpiAvd", "kpiViews", "kpiSaves"].forEach(id => {
+      document.getElementById(id).addEventListener("input", evaluateKpi);
+    });
+
+    // Init
+    loadPreset("ep01");
+    renderBoard();
+    evaluateKpi();
+  </script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Secrets & local user config (never commit API keys or local paths)
+.env
+.env.*
+config.json
+config.local.json
+cookies.json
+*.db
+
+# Generated heavy media & private production workspaces
+03_EPISODES/
+04_SHARED_ASSETS/
+05_EXPORTS_READY/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.m4a
+qa_contact_sheet.png
+qa_report.json
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db
+*.log
