@@ -148,26 +148,28 @@ flow-mcp login
 
 ---
 
-### ขั้นที่ 5: (ทางเลือก) ตั้งค่าอัปโหลด YouTube Shorts อัตโนมัติ & สลับหลายช่อง (Multi-Channel)
+### ขั้นที่ 5: (ทางเลือก) ตั้งค่าอัปโหลด YouTube Shorts อัตโนมัติ & สลับหลายช่อง (เปิด Chrome ล็อกอินจำ Session!)
 
-รองรับการดูแลหลายช่องพร้อมกันใน Workspace เดียว (เช่น ช่อง `tech` แกดเจ็ต/AI, ช่อง `health` สุขภาพ/ลดน้ำหนัก) โดยแยก Token รายช่องใน `youtube_tokens/<key>.json` และมี **Channel Identity Lock** ตรวจ `channel_id` จริงก่อนอัปโหลดทุกครั้งเพื่อกันลงผิดช่อง 100%:
+รองรับการดูแลหลายช่องพร้อมกันใน Workspace เดียว (เช่น ช่อง `tech` แกดเจ็ต/AI, ช่อง `health` สุขภาพ/ลดน้ำหนัก) โดย **ไม่ต้องตั้งค่า Google Cloud Console** — แค่เปิด Chrome จริงล็อกอินช่องละ 1 ครั้ง ระบบจะจำ Session แยกโฟลเดอร์ `youtube_sessions/<ชื่อช่อง>/` *(อยู่ใน `.gitignore` อัตโนมัติ)* พร้อมล็อก `channel_id` กันลงผิดช่อง 100%:
 
-- **เพิ่มหลายช่องใน 1 บรรทัด:**
-  ```bash
-  python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio \
-    --add-channel tech --channel-name "Tech & AI Shorts" --channel-handle "@TechShortsTH" --channel-niche "แกดเจ็ต, AI, ไอที" --channel-category 28
-  python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio \
-    --add-channel health --channel-name "Health & Fit Shorts" --channel-handle "@HealthFitTH" --channel-niche "ลดน้ำหนัก, แคลอรี่, สุขภาพ" --channel-category 26
-  ```
-- **โหมด A — YouTube Data API v3 (แนะนำ, ฟรีสูงสุด 100 คลิป/วัน):**
-  1. วางไฟล์ OAuth Desktop `youtube_client_secret.json` จาก Google Cloud Console แค่ไฟล์เดียวใน Workspace *(อยู่ใน `.gitignore` อัตโนมัติ)*
-  2. ล็อกอินเชื่อมทีละช่อง (แยก Token อัตโนมัติใน `youtube_tokens/<key>.json`):
-     ```bash
-     python skills/auto-make-short/scripts/upload_youtube.py auth --workspace ./my-shorts-studio --channel tech
-     python skills/auto-make-short/scripts/upload_youtube.py auth --workspace ./my-shorts-studio --channel health
-     ```
-  3. เปิดใช้งาน: `setup_config.py --workspace ./my-shorts-studio --yt-upload on --yt-mode api --yt-privacy public`
-- **โหมด B — Browser Studio Fallback (ไม่ต้องตั้ง Google Cloud):** หากยังไม่ได้ใส่ `youtube_client_secret.json` ระบบจะสลับสร้าง `youtube_browser_payload.json` พร้อมชื่อช่อง/แฮนเดิลเป้าหมายให้ Browser Subagent กด **สลับบัญชี (Switch account)** บน `https://studio.youtube.com` แล้วอัปโหลดตรงช่อง พร้อมบันทึกลิงก์ Shorts + ชื่อช่องลง `EPISODE_LOG.md` อัตโนมัติ *(ดูคู่มือละเอียดที่ [YOUTUBE_UPLOAD.md](./skills/auto-make-short/references/YOUTUBE_UPLOAD.md))*
+```bash
+# 1. เพิ่มหลายช่องใน 1 บรรทัด
+python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio \
+  --yt-upload on --yt-mode browser_session --yt-privacy public \
+  --add-channel tech --channel-name "Tech & AI Shorts" --channel-handle "@TechShortsTH" --channel-niche "แกดเจ็ต, AI, ไอที" --channel-category 28
+python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio \
+  --add-channel health --channel-name "Health & Fit Shorts" --channel-handle "@HealthFitTH" --channel-niche "ลดน้ำหนัก, แคลอรี่, สุขภาพ" --channel-category 26
+
+# 2. เปิด Chrome จริงให้ล็อกอินทีละช่อง 1 ครั้ง (รองรับ 2FA / Brand Account / จำ Session ถาวร!)
+python skills/auto-make-short/scripts/upload_youtube.py login --workspace ./my-shorts-studio --channel tech
+python skills/auto-make-short/scripts/upload_youtube.py login --workspace ./my-shorts-studio --channel health
+
+# 3. ตรวจสถานะ Session ทุกช่อง + อัปโหลดตรงช่องด้วย --channel
+python skills/auto-make-short/scripts/upload_youtube.py channels --workspace ./my-shorts-studio
+python skills/auto-make-short/scripts/upload_youtube.py upload ./my-shorts-studio/03_EPISODES/EP01_Topic --workspace ./my-shorts-studio --channel health
+```
+
+*(ยังรองรับโหมด YouTube Data API v3 (`--yt-mode api` + `upload_youtube.py auth`) สำหรับสาย API ด้วย — ดูคู่มือครบทั้ง 2 แบบที่ [YOUTUBE_UPLOAD.md](./skills/auto-make-short/references/YOUTUBE_UPLOAD.md))*
 
 ---
 

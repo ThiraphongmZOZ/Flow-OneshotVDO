@@ -191,15 +191,15 @@ Trigger Stage 9 automatically if `config.json -> youtube_upload.enabled == true`
    ```bash
    python "<SCRIPTS>/upload_youtube.py" upload "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>" --channel <target_channel> --dry-run
    ```
-2. **Primary Upload via YouTube Data API v3 (Per-Channel Token in `youtube_tokens/<channel>.json`):**
-   ```bash
-   python "<SCRIPTS>/upload_youtube.py" upload "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>" --channel <target_channel>
-   ```
-   - Exit `0`: Verified `channel_id` matches target channel, uploaded via API v3, first comment posted, `.mp4` archived to `05_EXPORTS_READY/Published_Archive/`, and `EPISODE_LOG.md` + `Content_Tracker.csv` updated with channel badge + live `https://youtube.com/shorts/<id>` URL!
-3. **Automatic Browser Studio Fallback (When Exit Code is `3` — `FALLBACK_TO_BROWSER`):**
-   - `upload_youtube.py` automatically writes `youtube_browser_payload.json` containing `target_channel_name`, `target_channel_handle`, and `browser_account_hint`.
-   - Stage the `.mp4` into `<Artifact Directory Path>/browser_sandbox/uploads/<filename>.mp4` and delegate to the `browser` subagent (`Model: "flash"`) to open `https://studio.youtube.com`, **click profile avatar → Switch account (สลับบัญชี)** to match `target_channel_name` / `target_channel_handle` FIRST, then upload with exact `title`, `description`, `tags`, `Not made for kids`, `Altered content (AI)` flag, and target visibility (`public` / `unlisted` / `private` / `publish_at`).
-   - Record the live video ID back into local tracking:
+2. **Upload via Saved Persistent Chrome Session (`mode: "browser_session"`, Default — Zero Cloud Setup!) or API v3:**
+   - First-time channel login (opens real Chrome to `studio.youtube.com` using isolated `youtube_sessions/<channel>/`, auto-detects `UC...` Channel ID, remembers cookies & 2FA):
      ```bash
-     python "<SCRIPTS>/upload_youtube.py" record-upload "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>" --channel <target_channel> --video-id "<VIDEO_ID>" --privacy public --mode browser
+     python "<SCRIPTS>/upload_youtube.py" login --workspace "<WS>" --channel <target_channel>
      ```
+   - Automated upload using the saved session (or API v3 when `mode: "api"`):
+     ```bash
+     python "<SCRIPTS>/upload_youtube.py" upload "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>" --channel <target_channel>
+     ```
+   - Exit `0`: Verified `channel_id` matches target channel, uploaded Shorts + Title + Description + Tags + AI Disclosure + Visibility, archived `.mp4` to `05_EXPORTS_READY/Published_Archive/`, and updated `EPISODE_LOG.md` + `Content_Tracker.csv` with channel badge + live `https://youtube.com/shorts/<id>` URL!
+3. **If Not Logged In Yet (Exit Code `3` — `LOGIN_REQUIRED` / `FALLBACK_TO_BROWSER`):**
+   - Ask the user to run `upload_youtube.py login --workspace "<WS>" --channel <target_channel>` once (or delegate to `browser` subagent on `studio.youtube.com` using `youtube_browser_payload.json` + `record-upload`).

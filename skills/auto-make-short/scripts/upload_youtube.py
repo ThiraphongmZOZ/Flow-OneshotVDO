@@ -34,6 +34,13 @@ from typing import Optional
 
 from _common import load_config, resolve_workspace
 from log_episode import upsert_from_episode_dir
+from yt_browser_session import (
+    is_session_ready,
+    login_channel,
+    read_session_meta,
+    session_dir_for,
+    upload_via_saved_session,
+)
 
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
@@ -43,7 +50,7 @@ SCOPES = [
 
 DEFAULT_YT_CFG = {
     "enabled": False,
-    "mode": "api",
+    "mode": "browser_session",
     "fallback_to_browser": True,
     "default_channel": "main",
     "default_privacy": "public",
@@ -53,6 +60,7 @@ DEFAULT_YT_CFG = {
     "auto_ai_disclosure": True,
     "auto_post_first_comment": True,
     "archive_after_upload": True,
+    "sessions_dir": "youtube_sessions",
     "client_secret_file": "youtube_client_secret.json",
     "token_file": "youtube_token.json",
     "default_publish_time": "18:00",
@@ -122,6 +130,7 @@ def resolve_channel_profile(
             "niche": "",
             "default_privacy": yt_cfg.get("default_privacy", "public"),
             "default_category_id": yt_cfg.get("default_category_id", "28"),
+            "session_dir": f"youtube_sessions/{matched_key}",
             "token_file": yt_cfg.get("token_file", f"youtube_tokens/{matched_key}.json") if matched_key == "main" else f"youtube_tokens/{matched_key}.json",
             "client_secret_file": yt_cfg.get("client_secret_file", "youtube_client_secret.json"),
             "channel_id": "",
@@ -136,6 +145,7 @@ def resolve_channel_profile(
         "niche": raw.get("niche") or "",
         "default_privacy": raw.get("default_privacy") or yt_cfg.get("default_privacy", "public"),
         "default_category_id": str(raw.get("default_category_id") or yt_cfg.get("default_category_id", "28")),
+        "session_dir": raw.get("session_dir") or f"youtube_sessions/{matched_key}",
         "token_file": raw.get("token_file") or f"youtube_tokens/{matched_key}.json",
         "client_secret_file": raw.get("client_secret_file") or yt_cfg.get("client_secret_file", "youtube_client_secret.json"),
         "channel_id": raw.get("channel_id") or "",
@@ -486,15 +496,46 @@ def cmd_channels(args) -> int:
 
     for k, raw in channels.items():
         _, prof = resolve_channel_profile(ws, yt_cfg, channel_override=k)
+        sdir = session_dir_for(ws, k, prof.get("session_dir"))
+        sess_ok = is_session_ready(sdir)
+        smeta = read_session_meta(sdir)
         tok = resolve_secret_path(ws, prof["token_file"])
-        auth_state = "API TOKEN OK" if tok.exists() else "Browser Fallback"
+        badges = []
+        if sess_ok:
+            badges.append("BROWSER SESSION OK")
+        if tok.exists():
+            badges.append("API TOKEN OK")
+        auth_state = " + ".join(badges) if badges else "NOT LOGGED IN (run: upload_youtube.py login --channel " + k + ")"
         star = "*" if k == default_ch else " "
         handle = prof["handle"] or "-"
-        cid = prof["channel_id"] or "(unverified)"
+        cid = prof["channel_id"] or smeta.get("channel_id") or "(unverified)"
         print(f" {star} [{k:<12}] {prof['display_name']} ({handle}) | cat={prof['default_category_id']} | {prof['default_privacy']} | {auth_state}")
         if prof["niche"]:
             print(f"               Niche: {prof['niche']} | channel_id: {cid}")
     print("=" * 76)
+    return 0
+
+
+def cmd_login(args) -> int:
+    ws = resolve_workspace(args.workspace)
+    yt_cfg = get_yt_cfg(ws)
+    ch_key = (args.channel or yt_cfg.get("default_channel") or "main").strip().lower()
+    ch_entry = (yt_cfg.get("channels") or {}).get(ch_key) or {}
+    login_channel(ws, ch_key, session_dir_rel=ch_entry.get("session_dir"), timeout_sec=args.timeout)
+    return 0
+
+
+def cmd_logout(args) -> int:
+    ws = resolve_workspace(args.workspace)
+    yt_cfg = get_yt_cfg(ws)
+    ch_key = (args.channel or yt_cfg.get("default_channel") or "main").strip().lower()
+    ch_entry = (yt_cfg.get("channels") or {}).get(ch_key) or {}
+    sdir = session_dir_for(ws, ch_key, ch_entry.get("session_dir"))
+    if sdir.exists():
+        shutil.rmtree(sdir)
+        print(f"[OK] Cleared saved browser session for [{ch_key}]: {sdir}")
+    else:
+        print(f"[SKIP] No saved session folder for [{ch_key}]")
     return 0
 
 
@@ -581,7 +622,19 @@ def cmd_upload(args) -> int:
         print("\n[DRY-RUN PASSED] All Safety Gates passed. Zero network calls made.")
         return 0
 
-    mode = (args.mode or yt_cfg.get("mode", "api")).strip().lower()
+    mode = (args.mode or yt_cfg.get("mode", "browser_session")).strip().lower()
+    if mode == "browser_session":
+        sdir = session_dir_for(ws, ch_key, ch_prof.get("session_dir"))
+        if not is_session_ready(sdir):
+            out = write_browser_payload(ep_dir, payload)
+            print(f"\n[LOGIN_REQUIRED] No saved Chrome session for channel [{ch_key}] ({sdir}).")
+            print(f'Sign in once with: python upload_youtube.py login --workspace "{ws}" --channel {ch_key}')
+            print(f"Browser payload also saved -> {out}")
+            return 3
+        video_id = upload_via_saved_session(ws, ep_dir, payload, ch_key, ch_prof)
+        finalize_upload_record(ws, ep_dir, payload, video_id=video_id, mode="browser_session", yt_cfg=yt_cfg)
+        return 0
+
     if mode == "browser":
         out = write_browser_payload(ep_dir, payload)
         print(f"\n[FALLBACK_TO_BROWSER] Mode set to 'browser' for channel [{ch_key}]. Payload saved -> {out}")
@@ -591,9 +644,16 @@ def cmd_upload(args) -> int:
         from googleapiclient.http import MediaFileUpload
         yt, _ = get_youtube_service(ws, ch_key, ch_prof, interactive_auth=False)
     except Exception as exc:
+        sdir = session_dir_for(ws, ch_key, ch_prof.get("session_dir"))
+        if yt_cfg.get("fallback_to_browser", True) and is_session_ready(sdir):
+            print(f"\n[AUTO-SWITCH] YouTube API not configured ({exc}) — using saved Chrome session for [{ch_key}]!")
+            video_id = upload_via_saved_session(ws, ep_dir, payload, ch_key, ch_prof)
+            finalize_upload_record(ws, ep_dir, payload, video_id=video_id, mode="browser_session", yt_cfg=yt_cfg)
+            return 0
         if yt_cfg.get("fallback_to_browser", True):
             out = write_browser_payload(ep_dir, payload)
             print(f"\n[FALLBACK_TO_BROWSER] YouTube API not ready for channel [{ch_key}] ({exc}).")
+            print(f'Tip: Sign in once with real Chrome: python upload_youtube.py login --workspace "{ws}" --channel {ch_key}')
             print(f"Browser Studio payload prepared -> {out}")
             return 3
         print(f"\n[ERROR] YouTube API upload failed: {exc}")
@@ -669,11 +729,22 @@ def main():
     parser = argparse.ArgumentParser(description="Multi-Channel YouTube Shorts Auto-Uploader (API v3 + Browser Fallback)")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_ch = sub.add_parser("channels", help="List all configured YouTube channels and auth status")
+    p_ch = sub.add_parser("channels", help="List all configured YouTube channels and saved session / API status")
     p_ch.add_argument("--workspace", type=Path, default=None, help="Workspace directory")
     p_ch.set_defaults(func=cmd_channels)
 
-    p_auth = sub.add_parser("auth", help="Run one-time OAuth 2.0 login for a specific YouTube channel")
+    p_login = sub.add_parser("login", help="Open real Chrome to sign in and remember persistent session for a channel")
+    p_login.add_argument("--workspace", type=Path, default=None, help="Workspace directory")
+    p_login.add_argument("--channel", default=None, help="Channel profile key (e.g., main, tech, health)")
+    p_login.add_argument("--timeout", type=int, default=300, help="Max wait seconds for sign-in (default 300)")
+    p_login.set_defaults(func=cmd_login)
+
+    p_logout = sub.add_parser("logout", help="Clear saved Chrome browser session for a channel")
+    p_logout.add_argument("--workspace", type=Path, default=None, help="Workspace directory")
+    p_logout.add_argument("--channel", required=True, help="Channel profile key to clear")
+    p_logout.set_defaults(func=cmd_logout)
+
+    p_auth = sub.add_parser("auth", help="Run one-time OAuth 2.0 login for YouTube Data API v3")
     p_auth.add_argument("--workspace", type=Path, default=None, help="Workspace directory")
     p_auth.add_argument("--channel", default=None, help="Channel profile key (e.g., tech, health, main)")
     p_auth.set_defaults(func=cmd_auth)
@@ -692,7 +763,7 @@ def main():
         p.add_argument("--skip-qa-gate", action="store_true", help="Bypass QA gate (not recommended)")
         p.add_argument("--force", action="store_true", help="Allow re-upload even if upload_receipt.json exists")
         if name == "upload":
-            p.add_argument("--mode", choices=["api", "browser"], default=None, help="Force api or browser mode")
+            p.add_argument("--mode", choices=["browser_session", "api", "browser"], default=None, help="Upload mode override")
             p.add_argument("--dry-run", action="store_true", help="Validate Safety Gates & preview payload without uploading")
         p.set_defaults(func=fn)
 

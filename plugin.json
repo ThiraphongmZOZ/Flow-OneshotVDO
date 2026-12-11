@@ -1,8 +1,8 @@
 {
   "name": "auto-make-short",
   "displayName": "Auto Make Short",
-  "version": "1.4.0",
-  "description": "End-to-end automated vertical video studio (YouTube Shorts & TikTok) with interactive clip-format & multi-channel intake, Google Flow Credit Guard (10-20 cr/video via Veo 3.1 Lite 8s + 0-credit flow_slice & Flow_Library), natural Gemini/Flow Thai Voice, Thai-safe Chrome RGBA subtitles, 3-round QA loop, continuous EPISODE_LOG.md & CREDIT_LEDGER.md, and Multi-Channel YouTube Shorts Auto-Upload (Data API v3 + Channel Identity Lock + Browser Studio Fallback).",
+  "version": "1.5.0",
+  "description": "End-to-end automated vertical video studio (YouTube Shorts & TikTok) with interactive clip-format & multi-channel intake, Google Flow Credit Guard (10-20 cr/video via Veo 3.1 Lite 8s + 0-credit flow_slice & Flow_Library), natural Gemini/Flow Thai Voice, Thai-safe Chrome RGBA subtitles, 3-round QA loop, continuous EPISODE_LOG.md & CREDIT_LEDGER.md, and Persistent-Session Multi-Channel YouTube Shorts Auto-Upload (real Chrome login per channel + Channel Identity Lock + Data API v3 support).",
   "author": {
     "name": "ThiraphongmZOZ",
     "url": "https://github.com/ThiraphongmZOZ"

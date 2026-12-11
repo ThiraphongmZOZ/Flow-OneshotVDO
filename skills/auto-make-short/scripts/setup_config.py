@@ -199,22 +199,29 @@ def run_doctor(ws: Path) -> int:
         has_yt_libs = True
     except ImportError:
         has_yt_libs = False
+    try:
+        importlib.import_module("playwright")
+        has_pw = True
+    except ImportError:
+        has_pw = False
     secret_p = ws / yt_cfg.get("client_secret_file", "youtube_client_secret.json")
-    ch_map = yt_cfg.get("channels") or {}
+    ch_map = yt_cfg.get("channels") or {"main": {}}
+    saved_sessions = [
+        k for k, v in ch_map.items()
+        if (ws / ((v or {}).get("session_dir") or f"youtube_sessions/{k}") / "session_meta.json").exists()
+    ]
     authed_channels = [
         k for k, v in ch_map.items()
         if (ws / ((v or {}).get("token_file") or f"youtube_tokens/{k}.json")).exists()
     ]
-    legacy_tok = ws / yt_cfg.get("token_file", "youtube_token.json")
-    if has_yt_libs and (authed_channels or legacy_tok.exists()):
-        ch_txt = f"channels ready: {', '.join(authed_channels)}" if authed_channels else f"token ready ({legacy_tok.name})"
-        ok("YouTube Data API v3", f"libs installed + {ch_txt}")
-    elif has_yt_libs and secret_p.exists():
-        warn("YouTube OAuth login", f'พบ {secret_p.name} แล้ว — รัน: python "{SCRIPTS_DIR / "upload_youtube.py"}" auth --workspace "{ws}" --channel <key>')
-    elif yt_enabled and yt_cfg.get("mode", "api") == "api":
-        warn("YouTube Auto-Upload", "เปิดใช้งานโหมด API แต่ยังไม่พบ youtube_client_secret.json (จะสลับไป Browser Studio Fallback อัตโนมัติ หรือดู YOUTUBE_UPLOAD.md)")
+    if has_pw and saved_sessions:
+        ok("YouTube Browser Session", f"playwright installed + saved sessions: {', '.join(saved_sessions)}")
+    elif has_yt_libs and authed_channels:
+        ok("YouTube Data API v3", f"libs installed + API channels ready: {', '.join(authed_channels)}")
+    elif has_pw:
+        ok("YouTube Auto-Upload", f'playwright พร้อมใช้ — ล็อกอินจำ Session ด้วย: python "{SCRIPTS_DIR / "upload_youtube.py"}" login --workspace "{ws}" --channel main')
     else:
-        ok("YouTube Auto-Upload", f"พร้อมใช้แบบ Browser Fallback ({max(1, len(ch_map))} ช่อง) หรือตั้งค่า API v3 ใน YOUTUBE_UPLOAD.md")
+        warn("YouTube Auto-Upload", "ติดตั้ง playwright (`pip install playwright`) เพื่อใช้โหมดล็อกอินจำ Session Chrome")
 
     # 5. Workspace readiness
     print("-" * 68)
@@ -321,8 +328,8 @@ def run_interactive_wizard(ws: Path) -> int:
     yt_en = ask("  เปิดอัปโหลด YouTube Shorts อัตโนมัติไหม? (y/n)", "y" if yt.get("enabled") else "n")
     yt["enabled"] = yt_en.lower() in ("y", "yes", "1", "true", "on")
     if yt["enabled"]:
-        m_pick = ask("  โหมดหลัก: 1) api (YouTube Data API v3 + สลับ Browser อัตโนมัติ)  2) browser (หน้าเว็บ Studio)", "2" if yt.get("mode") == "browser" else "1")
-        yt["mode"] = "browser" if m_pick in ("2", "browser") else "api"
+        m_pick = ask("  โหมดหลัก: 1) browser_session (เปิด Chrome ล็อกอินจำ Session ง่ายสุด แนะนำ!)  2) api (YouTube Data API v3)", "2" if yt.get("mode") == "api" else "1")
+        yt["mode"] = "api" if m_pick in ("2", "api") else "browser_session"
         yt["fallback_to_browser"] = True
         pr_pick = ask("  สถานะคลิปเริ่มต้น: 1) public (ลงทันทีหลังผ่าน QA)  2) unlisted  3) private", "1" if yt.get("default_privacy", "public") == "public" else ("2" if yt.get("default_privacy") == "unlisted" else "3"))
         yt["default_privacy"] = {"1": "public", "2": "unlisted", "3": "private"}.get(pr_pick, pr_pick if pr_pick in ("public", "unlisted", "private") else "public")
@@ -344,6 +351,7 @@ def run_interactive_wizard(ws: Path) -> int:
                     "niche": cniche,
                     "default_privacy": yt.get("default_privacy", "public"),
                     "default_category_id": ccat,
+                    "session_dir": f"youtube_sessions/{ck}",
                     "token_file": f"youtube_tokens/{ck}.json",
                     "client_secret_file": yt.get("client_secret_file", "youtube_client_secret.json"),
                     "channel_id": "",
@@ -376,7 +384,7 @@ def main():
     parser.add_argument("--pexels-key", default=None, help="Optional Pexels API key")
     parser.add_argument("--pixabay-key", default=None, help="Optional Pixabay API key")
     parser.add_argument("--yt-upload", choices=["on", "off"], default=None, help="Enable or disable YouTube Shorts auto-upload")
-    parser.add_argument("--yt-mode", choices=["api", "browser"], default=None, help="YouTube upload primary mode")
+    parser.add_argument("--yt-mode", choices=["browser_session", "api", "browser"], default=None, help="YouTube upload primary mode")
     parser.add_argument("--yt-privacy", choices=["public", "unlisted", "private"], default=None, help="Default YouTube upload privacy")
     parser.add_argument("--add-channel", default=None, help="Add or update a YouTube channel key (e.g., tech, health, story)")
     parser.add_argument("--remove-channel", default=None, help="Remove a YouTube channel key from config.json")
@@ -446,6 +454,7 @@ def main():
                 "niche": args.channel_niche if args.channel_niche is not None else existing.get("niche", ""),
                 "default_privacy": args.channel_privacy or existing.get("default_privacy") or yt.get("default_privacy", "public"),
                 "default_category_id": str(args.channel_category or existing.get("default_category_id") or yt.get("default_category_id", "28")),
+                "session_dir": existing.get("session_dir") or f"youtube_sessions/{ck}",
                 "token_file": existing.get("token_file") or f"youtube_tokens/{ck}.json",
                 "client_secret_file": existing.get("client_secret_file") or yt.get("client_secret_file", "youtube_client_secret.json"),
                 "channel_id": existing.get("channel_id", ""),
