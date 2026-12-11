@@ -110,6 +110,7 @@
     "enabled": false,
     "mode": "api",
     "fallback_to_browser": true,
+    "default_channel": "main",
     "default_privacy": "public",
     "default_category_id": "28",
     "default_language": "th",
@@ -120,6 +121,19 @@
     "client_secret_file": "youtube_client_secret.json",
     "token_file": "youtube_token.json",
     "default_publish_time": "18:00",
-    "default_timezone": "+07:00"
+    "default_timezone": "+07:00",
+    "channels": {
+      "main": {
+        "display_name": "Main Channel",
+        "handle": "",
+        "niche": "Tech, Gadgets & AI Tools",
+        "default_privacy": "public",
+        "default_category_id": "28",
+        "token_file": "youtube_tokens/main.json",
+        "client_secret_file": "youtube_client_secret.json",
+        "channel_id": "",
+        "browser_account_hint": ""
+      }
+    }
   }
 }

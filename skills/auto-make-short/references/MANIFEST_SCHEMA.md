@@ -10,6 +10,7 @@ Every episode folder (`03_EPISODES/EPxx_Slug/`) contains a `manifest.json` contr
 | `title` | string | Human-readable episode title. |
 | `clip_format` | string | `"short_standard"` (default), `"yt_shorts_series"` (multi-scene continuous), `"tiktok_affiliate"` (TikTok Shop basket), or `"custom"`. Controls which section in `EPISODE_LOG.md` receives the episode entry. |
 | `credit_profile` | string | Optional Google Flow budget tier: `"eco"` (default for standard/affiliate, max 2 clips / 25 cr), `"balanced"` (max 3 clips / 45 cr), or `"series"` (default for `yt_shorts_series`, max 5 clips / 80 cr). |
+| `target_channel` | string | Optional YouTube channel profile key defined in `config.json -> youtube_upload.channels` (e.g., `"tech"`, `"health"`, `"story"`). Routes upload, default category, privacy, and `EPISODE_LOG.md` channel tag automatically. |
 | `pillar` | string | Content pillar tag (`"1_Gadget_Affiliate"`, `"2_AI_Trick"`, `"3_Tech_Story"`, `"4_Custom"`). |
 | `summary_note` | string | Concise 1-line note recorded automatically in `01_BRANDING_AND_PLAN/EPISODE_LOG.md` (angle, visual mix, hook, or continuity note). |
 | `series` | object | Optional (used with `yt_shorts_series`): `{ "name": "ชื่อซีรีส์", "part": 1, "continuity_hook": "ปมเชื่อมตอนต่อไป" }`. |

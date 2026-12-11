@@ -40,37 +40,69 @@ Supports **two modes** configurable in `config.json -> youtube_upload`:
 
 ---
 
-## 2. Three-Layer Safety Gate (Zero Accidental Uploads)
+## 2. Multi-Channel Account Switching (หลายช่องใน Workspace เดียว)
+
+Manage multiple YouTube channels (separate Gmail accounts or Brand Accounts) cleanly in `config.json -> youtube_upload.channels`:
+
+```bash
+# Add channels (one per niche/brand)
+python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio \
+  --add-channel tech --channel-name "Tech & AI Shorts" --channel-handle "@TechShortsTH" \
+  --channel-niche "Tech, Gadgets, AI" --channel-category 28 --channel-privacy public
+
+python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio \
+  --add-channel health --channel-name "Health & Fit Shorts" --channel-handle "@HealthFitTH" \
+  --channel-niche "Weight Loss, Calorie, Nutrition" --channel-category 26 --channel-privacy public
+
+# Authorize each channel ONCE (same youtube_client_secret.json -> separate token per channel in youtube_tokens/<key>.json)
+python skills/auto-make-short/scripts/upload_youtube.py auth --workspace ./my-shorts-studio --channel tech
+python skills/auto-make-short/scripts/upload_youtube.py auth --workspace ./my-shorts-studio --channel health
+
+# List all channels and auth status
+python skills/auto-make-short/scripts/upload_youtube.py channels --workspace ./my-shorts-studio
+```
+
+- **Channel Identity Lock (Layer 4 Safety Gate):** During `auth --channel <key>`, `upload_youtube.py` saves the channel's verified YouTube `channel_id` (`UC...`) into `config.json`. Before every API upload, it verifies that the token's live `channel_id` matches the target channel — making wrong-channel uploads impossible!
+- **Browser Studio Channel Switching:** When using Browser Studio fallback, `youtube_browser_payload.json` includes `target_channel_key`, `target_channel_name`, `target_channel_handle`, and `browser_account_hint`. The Browser Subagent opens `https://studio.youtube.com`, clicks the profile avatar → **Switch account (สลับบัญชี)** to match the target channel before uploading!
+- **Per-Episode Routing:** Set `"target_channel": "health"` in `manifest.json` (or pass `--channel health` to `upload_youtube.py upload`).
+
+---
+
+## 3. Four-Layer Safety Gate (Zero Accidental Uploads)
 
 Before any upload runs, `upload_youtube.py` enforces:
 1. **QA Gate Lock:** Refuses to upload unless `qa_report.json` shows `"passed_technical": true` and `"static_image_shots": []`.
-2. **Duplicate Upload Lock:** Checks `upload_receipt.json` inside the episode folder so the same episode is never uploaded twice (override explicitly with `--force`).
-3. **Dry-Run Verification (`--dry-run`):** Always preview Title, Description, Tags, AI Disclosure (`containsSyntheticMedia`), Privacy, and First Comment without making network calls:
+2. **Duplicate Upload Lock:** Checks `upload_receipt.json` inside the episode folder so the same episode is never uploaded twice to the same channel (override explicitly with `--force`).
+3. **Channel Identity Lock:** Verifies the active OAuth token's `channel_id` matches the target channel profile before uploading.
+4. **Dry-Run Verification (`--dry-run`):** Always preview Target Channel, Title, Description, Tags, AI Disclosure (`containsSyntheticMedia`), Privacy, and First Comment without making network calls:
    ```bash
-   python skills/auto-make-short/scripts/upload_youtube.py upload ./03_EPISODES/EP01_Topic --workspace . --dry-run
+   python skills/auto-make-short/scripts/upload_youtube.py upload ./03_EPISODES/EP01_Topic --workspace . --channel health --dry-run
    ```
 
 ---
 
-## 3. CLI Usage Examples
+## 4. CLI Usage Examples
 
 ```bash
-# Preview exact upload payload (0 API calls)
-python skills/auto-make-short/scripts/upload_youtube.py upload ./03_EPISODES/EP01_Topic --workspace . --dry-run
+# List all configured YouTube channels & auth status
+python skills/auto-make-short/scripts/upload_youtube.py channels --workspace .
 
-# Upload Public immediately after QA Pass (default per config.json)
-python skills/auto-make-short/scripts/upload_youtube.py upload ./03_EPISODES/EP01_Topic --workspace .
+# Preview exact upload payload for a specific channel (0 API calls)
+python skills/auto-make-short/scripts/upload_youtube.py upload ./03_EPISODES/EP01_Topic --workspace . --channel health --dry-run
+
+# Upload Public immediately after QA Pass to a specific channel
+python skills/auto-make-short/scripts/upload_youtube.py upload ./03_EPISODES/EP01_Topic --workspace . --channel health
 
 # Override to Unlisted or Private
-python skills/auto-make-short/scripts/upload_youtube.py upload ./03_EPISODES/EP01_Topic --workspace . --privacy unlisted
+python skills/auto-make-short/scripts/upload_youtube.py upload ./03_EPISODES/EP01_Topic --workspace . --channel tech --privacy unlisted
 
 # Schedule future publish time (ISO-8601 with timezone; automatically sets privacyStatus=private + publishAt)
-python skills/auto-make-short/scripts/upload_youtube.py upload ./03_EPISODES/EP01_Topic --workspace . --publish-at "2026-12-12T18:00:00+07:00"
+python skills/auto-make-short/scripts/upload_youtube.py upload ./03_EPISODES/EP01_Topic --workspace . --channel tech --publish-at "2026-12-12T18:00:00+07:00"
 ```
 
 ---
 
-## 4. Mode B: Browser Studio Fallback (`studio.youtube.com`)
+## 5. Mode B: Browser Studio Fallback (`studio.youtube.com`)
 
 When `youtube_client_secret.json` / `youtube_token.json` are not configured yet (or `youtube_upload.mode == "browser"`), `upload_youtube.py upload` exits with code **`3` (`FALLBACK_TO_BROWSER`)** and generates `youtube_browser_payload.json` inside the episode folder.
 
@@ -84,7 +116,7 @@ Agent fallback procedure:
 
 ---
 
-## 5. Common Category IDs for YouTube Shorts
+## 6. Common Category IDs for YouTube Shorts
 - `28` — Science & Technology *(default)*
 - `26` — Howto & Style *(gadgets, health tips, tutorials)*
 - `27` — Education *(explainers, formulas, science facts)*

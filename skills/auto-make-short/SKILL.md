@@ -38,7 +38,9 @@ Whenever the user sends a topic (via `/auto-make-short <topic>` or natural langu
    - *Smart Skip:* If the user already named the format in their prompt, skip asking the format.
 2. **Product Link Gate (For `tiktok_affiliate`):**
    - If `clip_format == "tiktok_affiliate"` AND no product URL (`affiliate_url`) was attached in the prompt, **STOP and ask for the product link** (TikTok Shop / Shopee / Lazada / official product URL, plus optional promo price or USP). Allow the user to reply *"ยังไม่มีลิงก์"* if they want web-researched specs instead.
-3. **Check Past Episode History & Remaining Credits:**
+3. **Target Channel Routing (Multi-Channel Support):**
+   - Check `config.json -> youtube_upload.channels`. If **more than 1 channel** is configured and the user did not name a target channel in their prompt, include a **Target Channel** question in Stage 0A (recommending the channel whose `niche` best fits the topic!) and record the chosen key in `manifest.json -> target_channel`.
+4. **Check Past Episode History & Remaining Credits:**
    - Read `<WS>/01_BRANDING_AND_PLAN/EPISODE_LOG.md` (avoid duplicate topics & keep series continuity) and check remaining Flow credits via `python "<SCRIPTS>/credit_guard.py" status --workspace "<WS>"`.
    - Default `credit_profile`: **`eco`** (`10–20 cr/คลิป`, max 2 Flow clips) for `short_standard` & `tiktok_affiliate`; **`series`** (`40–75 cr/คลิป`, max 5 Flow clips) for `yt_shorts_series` — unless the user asks for `balanced` or `eco`.
 
@@ -185,20 +187,19 @@ Outputs:
 
 Trigger Stage 9 automatically if `config.json -> youtube_upload.enabled == true` OR the user asks to upload the QA-verified episode to YouTube Shorts (see [YOUTUBE_UPLOAD.md](./references/YOUTUBE_UPLOAD.md)):
 
-1. **Dry-Run & Safety Gate Check:**
+1. **Dry-Run & Safety Gate Check (4 Layers: QA Pass, No Duplicate, Channel Identity Lock, Preview):**
    ```bash
-   python "<SCRIPTS>/upload_youtube.py" upload "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>" --dry-run
+   python "<SCRIPTS>/upload_youtube.py" upload "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>" --channel <target_channel> --dry-run
    ```
-   *(Confirms `qa_report.json` passed, no duplicate `upload_receipt.json`, and prints exact Title, Description, Tags, `containsSyntheticMedia`, and Privacy.)*
-2. **Primary Upload via YouTube Data API v3:**
+2. **Primary Upload via YouTube Data API v3 (Per-Channel Token in `youtube_tokens/<channel>.json`):**
    ```bash
-   python "<SCRIPTS>/upload_youtube.py" upload "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>"
+   python "<SCRIPTS>/upload_youtube.py" upload "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>" --channel <target_channel>
    ```
-   - Exit `0`: Uploaded via API v3, first comment posted, `.mp4` archived to `05_EXPORTS_READY/Published_Archive/`, and `EPISODE_LOG.md` + `Content_Tracker.csv` updated with the live `https://youtube.com/shorts/<id>` URL!
+   - Exit `0`: Verified `channel_id` matches target channel, uploaded via API v3, first comment posted, `.mp4` archived to `05_EXPORTS_READY/Published_Archive/`, and `EPISODE_LOG.md` + `Content_Tracker.csv` updated with channel badge + live `https://youtube.com/shorts/<id>` URL!
 3. **Automatic Browser Studio Fallback (When Exit Code is `3` — `FALLBACK_TO_BROWSER`):**
-   - `upload_youtube.py` automatically writes `youtube_browser_payload.json`.
-   - Stage the `.mp4` into `<Artifact Directory Path>/browser_sandbox/uploads/<filename>.mp4` and delegate to the `browser` subagent (`Model: "flash"`) to upload via `https://studio.youtube.com` with exact `title`, `description`, `tags`, `Not made for kids`, `Altered content (AI)` flag, and target visibility (`public` / `unlisted` / `private` / `publish_at`).
+   - `upload_youtube.py` automatically writes `youtube_browser_payload.json` containing `target_channel_name`, `target_channel_handle`, and `browser_account_hint`.
+   - Stage the `.mp4` into `<Artifact Directory Path>/browser_sandbox/uploads/<filename>.mp4` and delegate to the `browser` subagent (`Model: "flash"`) to open `https://studio.youtube.com`, **click profile avatar → Switch account (สลับบัญชี)** to match `target_channel_name` / `target_channel_handle` FIRST, then upload with exact `title`, `description`, `tags`, `Not made for kids`, `Altered content (AI)` flag, and target visibility (`public` / `unlisted` / `private` / `publish_at`).
    - Record the live video ID back into local tracking:
      ```bash
-     python "<SCRIPTS>/upload_youtube.py" record-upload "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>" --video-id "<VIDEO_ID>" --privacy public --mode browser
+     python "<SCRIPTS>/upload_youtube.py" record-upload "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>" --channel <target_channel> --video-id "<VIDEO_ID>" --privacy public --mode browser
      ```

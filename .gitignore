@@ -13,6 +13,7 @@ cookies.json
 youtube_client_secret.json
 client_secret*.json
 youtube_token.json
+youtube_tokens/
 token.json
 *.db
 

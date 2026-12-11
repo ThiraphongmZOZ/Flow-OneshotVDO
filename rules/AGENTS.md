@@ -30,7 +30,8 @@ When producing vertical short-form videos (YouTube Shorts & TikTok) using the `a
    - Mute all Fair Use third-party footage (`yt_clip` / `stock_video`) 100%; optionally preserve genuine ambient audio on Google Flow `ai_video` shots via `keep_ambient_audio: true` (`-18 dB`).
    - Always flag AI disclosure reminders in `publishing_pack.md` whenever photorealistic AI video shots are included.
 
-6. **YouTube Shorts Auto-Upload Discipline (Stage 9):**
+6. **Multi-Channel YouTube Shorts Auto-Upload Discipline (Stage 9):**
    - Never upload a video to YouTube before `qa_report.json` shows `"passed_technical": true` AND visual inspection of `qa_contact_sheet.png` passes.
-   - Always populate full `yt_title`, `yt_description`, `yt_tags`, and `yt_contains_synthetic_media` (`true` when AI video shots are present) in `manifest.json`.
-   - Use `upload_youtube.py` (YouTube Data API v3 primary; automatic exit-3 fallback to Browser Subagent on `studio.youtube.com` followed by `record-upload`) so `upload_receipt.json`, `EPISODE_LOG.md` (with live Shorts URL), `Content_Tracker.csv`, and `Published_Archive/` always stay synchronized.
+   - When multiple channels are defined in `config.json -> youtube_upload.channels`, always confirm or match `target_channel` in Stage 0A Intake (by channel `niche`) and verify the target channel before uploading (via `channel_id` Identity Lock in API mode, or explicit Switch Account step in Browser Studio mode).
+   - Always populate full `yt_title`, `yt_description`, `yt_tags`, `target_channel`, and `yt_contains_synthetic_media` (`true` when AI video shots are present) in `manifest.json`.
+   - Use `upload_youtube.py` (`--channel <key>`) so `upload_receipt.json`, `EPISODE_LOG.md` (with channel badge + live Shorts URL), `Content_Tracker.csv`, and `Published_Archive/` always stay synchronized.

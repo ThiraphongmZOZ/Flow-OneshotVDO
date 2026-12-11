@@ -148,16 +148,26 @@ flow-mcp login
 
 ---
 
-### ขั้นที่ 5: (ทางเลือก) ตั้งค่าอัปโหลด YouTube Shorts อัตโนมัติ (API v3 + Browser Studio สำรอง)
+### ขั้นที่ 5: (ทางเลือก) ตั้งค่าอัปโหลด YouTube Shorts อัตโนมัติ & สลับหลายช่อง (Multi-Channel)
 
+รองรับการดูแลหลายช่องพร้อมกันใน Workspace เดียว (เช่น ช่อง `tech` แกดเจ็ต/AI, ช่อง `health` สุขภาพ/ลดน้ำหนัก) โดยแยก Token รายช่องใน `youtube_tokens/<key>.json` และมี **Channel Identity Lock** ตรวจ `channel_id` จริงก่อนอัปโหลดทุกครั้งเพื่อกันลงผิดช่อง 100%:
+
+- **เพิ่มหลายช่องใน 1 บรรทัด:**
+  ```bash
+  python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio \
+    --add-channel tech --channel-name "Tech & AI Shorts" --channel-handle "@TechShortsTH" --channel-niche "แกดเจ็ต, AI, ไอที" --channel-category 28
+  python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio \
+    --add-channel health --channel-name "Health & Fit Shorts" --channel-handle "@HealthFitTH" --channel-niche "ลดน้ำหนัก, แคลอรี่, สุขภาพ" --channel-category 26
+  ```
 - **โหมด A — YouTube Data API v3 (แนะนำ, ฟรีสูงสุด 100 คลิป/วัน):**
-  1. สร้าง OAuth Client ID (Desktop app) ฟรีบน Google Cloud Console → เปิด `YouTube Data API v3` → โหลด JSON มาวางใน Workspace ชื่อ `youtube_client_secret.json` *(อยู่ใน `.gitignore` อัตโนมัติ)*
-  2. ล็อกอินเชื่อมช่องครั้งเดียว:
+  1. วางไฟล์ OAuth Desktop `youtube_client_secret.json` จาก Google Cloud Console แค่ไฟล์เดียวใน Workspace *(อยู่ใน `.gitignore` อัตโนมัติ)*
+  2. ล็อกอินเชื่อมทีละช่อง (แยก Token อัตโนมัติใน `youtube_tokens/<key>.json`):
      ```bash
-     python skills/auto-make-short/scripts/upload_youtube.py auth --workspace ./my-shorts-studio
+     python skills/auto-make-short/scripts/upload_youtube.py auth --workspace ./my-shorts-studio --channel tech
+     python skills/auto-make-short/scripts/upload_youtube.py auth --workspace ./my-shorts-studio --channel health
      ```
-  3. เปิดใช้งานผ่าน `setup_config.py --workspace ./my-shorts-studio --yt-upload on --yt-mode api --yt-privacy public`
-- **โหมด B — Browser Studio Fallback (ไม่ต้องตั้ง Google Cloud):** หากยังไม่ได้ใส่ `youtube_client_secret.json` ระบบจะสลับสร้าง `youtube_browser_payload.json` ให้ Browser Subagent อัปโหลดตรงผ่าน `https://studio.youtube.com` และบันทึกลิงก์ Shorts กลับลง `EPISODE_LOG.md` ให้อัตโนมัติ *(ดูคู่มือละเอียดที่ [YOUTUBE_UPLOAD.md](./skills/auto-make-short/references/YOUTUBE_UPLOAD.md))*
+  3. เปิดใช้งาน: `setup_config.py --workspace ./my-shorts-studio --yt-upload on --yt-mode api --yt-privacy public`
+- **โหมด B — Browser Studio Fallback (ไม่ต้องตั้ง Google Cloud):** หากยังไม่ได้ใส่ `youtube_client_secret.json` ระบบจะสลับสร้าง `youtube_browser_payload.json` พร้อมชื่อช่อง/แฮนเดิลเป้าหมายให้ Browser Subagent กด **สลับบัญชี (Switch account)** บน `https://studio.youtube.com` แล้วอัปโหลดตรงช่อง พร้อมบันทึกลิงก์ Shorts + ชื่อช่องลง `EPISODE_LOG.md` อัตโนมัติ *(ดูคู่มือละเอียดที่ [YOUTUBE_UPLOAD.md](./skills/auto-make-short/references/YOUTUBE_UPLOAD.md))*
 
 ---
 
@@ -223,9 +233,10 @@ python skills/auto-make-short/scripts/run_episode.py ./my-shorts-studio/03_EPISO
 # ดูประวัติคลิปทั้งหมดแยกตามประเภท
 python skills/auto-make-short/scripts/log_episode.py --workspace ./my-shorts-studio --list
 
-# พรีวิวและอัปโหลดขึ้น YouTube Shorts (API v3 หลัก + Browser Fallback สำรอง)
-python skills/auto-make-short/scripts/upload_youtube.py upload ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio --dry-run
-python skills/auto-make-short/scripts/upload_youtube.py upload ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio
+# จัดการและดูรายชื่อหลายช่อง YouTube + พรีวิว/อัปโหลดแยกตามช่อง (--channel)
+python skills/auto-make-short/scripts/upload_youtube.py channels --workspace ./my-shorts-studio
+python skills/auto-make-short/scripts/upload_youtube.py upload ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio --channel tech --dry-run
+python skills/auto-make-short/scripts/upload_youtube.py upload ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio --channel tech
 ```
 
 ---

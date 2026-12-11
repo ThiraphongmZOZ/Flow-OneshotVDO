@@ -105,7 +105,12 @@ def print_config_summary(ws: Path, cfg: dict) -> None:
     print(f"  8. Pexels / Pixabay Key (เสริม)   : {mask_secret(vs.get('pexels_api_key', ''))} / {mask_secret(vs.get('pixabay_api_key', ''))}")
     yt = cfg.get("youtube_upload", {})
     yt_state = "เปิดใช้งาน" if yt.get("enabled") else "ปิดอยู่ (สั่งอัปเองหรือเปิดใน config ได้)"
+    ch_map = yt.get("channels") or {}
+    def_ch = yt.get("default_channel", "main")
     print(f"  9. YouTube Shorts Auto-Upload     : {yt_state} | mode={yt.get('mode', 'api')} (fallback={yt.get('fallback_to_browser', True)}) | privacy={yt.get('default_privacy', 'public')}")
+    if ch_map:
+        ch_list = ", ".join(f"{'*' if k == def_ch else ''}{k}({v.get('handle') or v.get('display_name') or k})" for k, v in ch_map.items())
+        print(f" 10. ช่อง YouTube ที่ตั้งไว้ ({len(ch_map)} ช่อง) : {ch_list}")
     print("=" * 68)
 
 
@@ -195,15 +200,21 @@ def run_doctor(ws: Path) -> int:
     except ImportError:
         has_yt_libs = False
     secret_p = ws / yt_cfg.get("client_secret_file", "youtube_client_secret.json")
-    token_p = ws / yt_cfg.get("token_file", "youtube_token.json")
-    if has_yt_libs and token_p.exists():
-        ok("YouTube Data API v3", f"libs installed + token ready ({token_p.name})")
+    ch_map = yt_cfg.get("channels") or {}
+    authed_channels = [
+        k for k, v in ch_map.items()
+        if (ws / ((v or {}).get("token_file") or f"youtube_tokens/{k}.json")).exists()
+    ]
+    legacy_tok = ws / yt_cfg.get("token_file", "youtube_token.json")
+    if has_yt_libs and (authed_channels or legacy_tok.exists()):
+        ch_txt = f"channels ready: {', '.join(authed_channels)}" if authed_channels else f"token ready ({legacy_tok.name})"
+        ok("YouTube Data API v3", f"libs installed + {ch_txt}")
     elif has_yt_libs and secret_p.exists():
-        warn("YouTube OAuth login", f'พบ {secret_p.name} แล้ว — รัน: python "{SCRIPTS_DIR / "upload_youtube.py"}" auth --workspace "{ws}"')
+        warn("YouTube OAuth login", f'พบ {secret_p.name} แล้ว — รัน: python "{SCRIPTS_DIR / "upload_youtube.py"}" auth --workspace "{ws}" --channel <key>')
     elif yt_enabled and yt_cfg.get("mode", "api") == "api":
         warn("YouTube Auto-Upload", "เปิดใช้งานโหมด API แต่ยังไม่พบ youtube_client_secret.json (จะสลับไป Browser Studio Fallback อัตโนมัติ หรือดู YOUTUBE_UPLOAD.md)")
     else:
-        ok("YouTube Auto-Upload", "พร้อมใช้แบบ Browser Fallback (หรือตั้งค่า API v3 ใน YOUTUBE_UPLOAD.md)")
+        ok("YouTube Auto-Upload", f"พร้อมใช้แบบ Browser Fallback ({max(1, len(ch_map))} ช่อง) หรือตั้งค่า API v3 ใน YOUTUBE_UPLOAD.md")
 
     # 5. Workspace readiness
     print("-" * 68)
@@ -251,13 +262,13 @@ def run_interactive_wizard(ws: Path) -> int:
 
     # 1. Channel watermark
     cur_handle = cfg.get("branding", {}).get("channel_watermark", "")
-    print("\n[1/6] ชื่อช่อง / ลายน้ำมุมจอ (ไม่บังคับ — เว้นว่างได้)")
+    print("\n[1/7] ชื่อช่อง / ลายน้ำมุมจอ (ไม่บังคับ — เว้นว่างได้)")
     handle = ask("  ชื่อช่อง เช่น @MyTechShorts (พิมพ์ none เพื่อลบ)", cur_handle)
     cfg.setdefault("branding", {})["channel_watermark"] = "" if handle.lower() == "none" else handle
 
     # 2. Google Flow Plan Tier
     cur_tier = cfg.get("credit_budget", {}).get("plan_tier", "standard")
-    print("\n[2/6] แพ็กเกจ Google Flow ที่คุณใช้งานอยู่:")
+    print("\n[2/7] แพ็กเกจ Google Flow ที่คุณใช้งานอยู่:")
     print("  1) standard — Free / Plus / Pro (Veo 3.1 Lite = 10 เครดิต/คลิป 8s) [ค่าเริ่มต้น]")
     print("  2) ultra    — Google AI Ultra   (Veo 3.1 Lite = 5 เครดิต/คลิป 8s)")
     tier_pick = ask("  เลือก (1 หรือ 2)", "2" if cur_tier == "ultra" else "1")
@@ -265,7 +276,7 @@ def run_interactive_wizard(ws: Path) -> int:
 
     # 3. Credit Budget Profile
     cur_prof = cfg.get("credit_budget", {}).get("default_profile", "eco")
-    print("\n[3/6] โหมดคุมเครดิตหลัก (ป้องกันเครดิตไหลอัตโนมัติ):")
+    print("\n[3/7] โหมดคุมเครดิตหลัก (ป้องกันเครดิตไหลอัตโนมัติ):")
     for num, key, desc in PROFILE_CHOICES:
         print(f"  {num}) {desc}")
     default_pnum = next((n for n, k, _ in PROFILE_CHOICES if k == cur_prof), "1")
@@ -274,7 +285,7 @@ def run_interactive_wizard(ws: Path) -> int:
     cfg["credit_budget"]["default_profile"] = chosen_prof
 
     # 4. Daily & Monthly limits
-    print("\n[4/6] เพดานเครดิต Google Flow (ระบบจะแจ้งเตือน/บล็อกก่อนเกินงบ):")
+    print("\n[4/7] เพดานเครดิต Google Flow (ระบบจะแจ้งเตือน/บล็อกก่อนเกินงบ):")
     cur_daily = int(cfg["credit_budget"].get("daily_credit_limit", 50))
     cur_monthly = int(cfg["credit_budget"].get("monthly_credit_limit", 1000))
     cfg["credit_budget"]["daily_credit_limit"] = ask_int("  โควตารายวัน (เครดิต/วัน — บัญชีฟรีได้ 50/วัน)", cur_daily, min_val=10)
@@ -283,7 +294,7 @@ def run_interactive_wizard(ws: Path) -> int:
     # 5. Voiceover preset
     cur_voice = cfg.get("voice", {}).get("flow_voice", "voices/achird")
     cur_speed = float(cfg.get("voice", {}).get("flow_stitch_speed", 1.20))
-    print("\n[5/6] เสียงพากย์ไทยธรรมชาติจาก Google Flow (ฟรี 0 เครดิตวิดีโอ!):")
+    print("\n[5/7] เสียงพากย์ไทยธรรมชาติจาก Google Flow (ฟรี 0 เครดิตวิดีโอ!):")
     for num, vid, desc in VOICE_PRESETS:
         print(f"  {num}) {vid:<16} — {desc}")
     default_vnum = next((n for n, v, _ in VOICE_PRESETS if v == cur_voice), "1")
@@ -315,6 +326,32 @@ def run_interactive_wizard(ws: Path) -> int:
         yt["fallback_to_browser"] = True
         pr_pick = ask("  สถานะคลิปเริ่มต้น: 1) public (ลงทันทีหลังผ่าน QA)  2) unlisted  3) private", "1" if yt.get("default_privacy", "public") == "public" else ("2" if yt.get("default_privacy") == "unlisted" else "3"))
         yt["default_privacy"] = {"1": "public", "2": "unlisted", "3": "private"}.get(pr_pick, pr_pick if pr_pick in ("public", "unlisted", "private") else "public")
+        add_more = ask("  ต้องการเพิ่ม/ตั้งชื่อช่อง YouTube หลายช่องตอนนี้เลยไหม? (y/n)", "n")
+        if add_more.lower() in ("y", "yes", "1"):
+            ch_map = yt.setdefault("channels", {})
+            while True:
+                ck = ask("    รหัสช่องสั้นๆ ภาษาอังกฤษ เช่น tech, health, story (กด Enter เพื่อจบ)", "")
+                if not ck:
+                    break
+                ck = ck.strip().lower().replace(" ", "_")
+                cname = ask(f"    ชื่อช่องเต็มสำหรับ [{ck}]", ck)
+                chandle = ask(f"    Handle เช่น @MyChannel (ไม่บังคับ)", "")
+                cniche = ask(f"    แนวคอนเทนต์ของช่อง [{ck}] เช่น ลดน้ำหนัก / แกดเจ็ตAI", "")
+                ccat = ask(f"    Category ID (28=Tech, 26=Howto/Health, 27=Education)", "28")
+                ch_map[ck] = {
+                    "display_name": cname,
+                    "handle": chandle,
+                    "niche": cniche,
+                    "default_privacy": yt.get("default_privacy", "public"),
+                    "default_category_id": ccat,
+                    "token_file": f"youtube_tokens/{ck}.json",
+                    "client_secret_file": yt.get("client_secret_file", "youtube_client_secret.json"),
+                    "channel_id": "",
+                    "browser_account_hint": cname,
+                }
+                print(f"    [OK] เพิ่มช่อง [{ck}] ({cname}) เรียบร้อย")
+            if ch_map and yt.get("default_channel") not in ch_map:
+                yt["default_channel"] = next(iter(ch_map))
 
     saved = save_config(ws, cfg)
     print(f"\n[OK] บันทึกการตั้งค่าเรียบร้อย -> {saved}\n")
@@ -341,6 +378,15 @@ def main():
     parser.add_argument("--yt-upload", choices=["on", "off"], default=None, help="Enable or disable YouTube Shorts auto-upload")
     parser.add_argument("--yt-mode", choices=["api", "browser"], default=None, help="YouTube upload primary mode")
     parser.add_argument("--yt-privacy", choices=["public", "unlisted", "private"], default=None, help="Default YouTube upload privacy")
+    parser.add_argument("--add-channel", default=None, help="Add or update a YouTube channel key (e.g., tech, health, story)")
+    parser.add_argument("--remove-channel", default=None, help="Remove a YouTube channel key from config.json")
+    parser.add_argument("--default-channel", default=None, help="Set default YouTube channel key")
+    parser.add_argument("--channel-name", default=None, help="Display name for --add-channel")
+    parser.add_argument("--channel-handle", default=None, help="@handle for --add-channel")
+    parser.add_argument("--channel-niche", default=None, help="Content niche description for --add-channel (used by Intake router)")
+    parser.add_argument("--channel-category", default=None, help="YouTube category ID for --add-channel (28=Tech, 26=Howto, 27=Edu)")
+    parser.add_argument("--channel-privacy", choices=["public", "unlisted", "private"], default=None, help="Default privacy for --add-channel")
+    parser.add_argument("--channel-hint", default=None, help="Browser Studio account switch hint for --add-channel")
     args = parser.parse_args()
 
     ws = resolve_workspace(args.workspace)
@@ -358,6 +404,7 @@ def main():
             args.plan, args.profile, args.daily_limit, args.monthly_limit,
             args.voice, args.speed, args.handle, args.gemini_key, args.pexels_key, args.pixabay_key,
             args.yt_upload, args.yt_mode, args.yt_privacy,
+            args.add_channel, args.remove_channel, args.default_channel,
         )
     )
     if args.quick or has_flags:
@@ -388,6 +435,33 @@ def main():
             cfg.setdefault("youtube_upload", {})["mode"] = args.yt_mode
         if args.yt_privacy is not None:
             cfg.setdefault("youtube_upload", {})["default_privacy"] = args.yt_privacy
+        if args.add_channel:
+            yt = cfg.setdefault("youtube_upload", {})
+            ch_map = yt.setdefault("channels", {})
+            ck = args.add_channel.strip().lower().replace(" ", "_")
+            existing = dict(ch_map.get(ck) or {})
+            ch_map[ck] = {
+                "display_name": args.channel_name or existing.get("display_name") or ck,
+                "handle": args.channel_handle if args.channel_handle is not None else existing.get("handle", ""),
+                "niche": args.channel_niche if args.channel_niche is not None else existing.get("niche", ""),
+                "default_privacy": args.channel_privacy or existing.get("default_privacy") or yt.get("default_privacy", "public"),
+                "default_category_id": str(args.channel_category or existing.get("default_category_id") or yt.get("default_category_id", "28")),
+                "token_file": existing.get("token_file") or f"youtube_tokens/{ck}.json",
+                "client_secret_file": existing.get("client_secret_file") or yt.get("client_secret_file", "youtube_client_secret.json"),
+                "channel_id": existing.get("channel_id", ""),
+                "browser_account_hint": args.channel_hint or args.channel_name or existing.get("browser_account_hint") or ck,
+            }
+            if not yt.get("default_channel") or yt.get("default_channel") not in ch_map:
+                yt["default_channel"] = ck
+        if args.remove_channel:
+            yt = cfg.setdefault("youtube_upload", {})
+            ch_map = yt.get("channels") or {}
+            ck = args.remove_channel.strip().lower()
+            ch_map.pop(ck, None)
+            if yt.get("default_channel") == ck and ch_map:
+                yt["default_channel"] = next(iter(ch_map))
+        if args.default_channel:
+            cfg.setdefault("youtube_upload", {})["default_channel"] = args.default_channel.strip().lower()
         saved = save_config(ws, cfg)
         print(f"[OK] Saved config -> {saved}")
         print_config_summary(ws, cfg)

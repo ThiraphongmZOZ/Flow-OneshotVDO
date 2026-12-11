@@ -129,16 +129,18 @@ def format_entry_block(
     export_rel: str = "",
     credits_used: Optional[int] = None,
     youtube_url: str = "",
+    channel_label: str = "",
 ) -> str:
     ep_id = episode_id.strip().upper()
     date_val = (date_str or datetime.date.today().isoformat()).strip()
     dur_part = f" (`{round(float(duration_sec))}s`)" if duration_sec and float(duration_sec) > 0 else ""
     cr_part = f" | เครดิต Flow: `{credits_used} cr`" if credits_used is not None else ""
+    ch_part = f" | ช่อง: `{_clean_inline(channel_label)}`" if _clean_inline(channel_label) else ""
     title_clean = _clean_inline(title) or ep_id
 
     out = [
         f"<!-- EP:{ep_id} -->",
-        f"- **{ep_id}** (`{date_val}`) — **{title_clean}** | สถานะ: `{status}`{dur_part}{cr_part}",
+        f"- **{ep_id}** (`{date_val}`) — **{title_clean}** | สถานะ: `{status}`{dur_part}{cr_part}{ch_part}",
     ]
 
     if series_info and isinstance(series_info, dict) and (series_info.get("name") or series_info.get("part")):
@@ -224,6 +226,7 @@ def upsert_episode_log(
     export_rel: str = "",
     credits_used: Optional[int] = None,
     youtube_url: str = "",
+    channel_label: str = "",
 ) -> Path:
     log_path = ensure_episode_log(ws)
     doc = log_path.read_text(encoding="utf-8")
@@ -246,6 +249,7 @@ def upsert_episode_log(
         export_rel=export_rel,
         credits_used=resolved_credits,
         youtube_url=youtube_url,
+        channel_label=channel_label,
     )
 
     ep_pat = re.compile(rf"<!-- EP:{re.escape(ep_id)} -->.*?<!-- /EP:{re.escape(ep_id)} -->", re.S)
@@ -333,10 +337,18 @@ def upsert_from_episode_dir(
         export_rel = f"05_EXPORTS_READY/To_Publish/{final_mp4.name}"
 
     youtube_url = ""
+    channel_label = str(manifest.get("target_channel") or pub.get("yt_channel") or "").strip()
     receipt_path = ep_dir / "upload_receipt.json"
     if receipt_path.exists():
         try:
-            youtube_url = str(json.loads(receipt_path.read_text(encoding="utf-8")).get("shorts_url", ""))
+            rec = json.loads(receipt_path.read_text(encoding="utf-8"))
+            youtube_url = str(rec.get("shorts_url", ""))
+            ck = str(rec.get("channel_key") or "").strip()
+            ch_disp = str(rec.get("channel_handle") or rec.get("channel_name") or "").strip()
+            if ck and ch_disp and ch_disp != ck:
+                channel_label = f"{ck} ({ch_disp})"
+            elif ck:
+                channel_label = ck
         except Exception:
             youtube_url = ""
 
@@ -363,6 +375,7 @@ def upsert_from_episode_dir(
         series_info=manifest.get("series"),
         export_rel=export_rel,
         youtube_url=youtube_url,
+        channel_label=channel_label,
     )
 
 

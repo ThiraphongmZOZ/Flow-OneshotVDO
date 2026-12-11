@@ -1,8 +1,8 @@
 {
   "name": "auto-make-short",
   "displayName": "Auto Make Short",
-  "version": "1.3.0",
-  "description": "End-to-end automated vertical video studio (YouTube Shorts & TikTok) with interactive clip-format intake, Google Flow Credit Guard (10-20 cr/video via Veo 3.1 Lite 8s + 0-credit flow_slice & Flow_Library), natural Gemini/Flow Thai Voice, Thai-safe Chrome RGBA subtitles, 3-round QA loop, continuous EPISODE_LOG.md & CREDIT_LEDGER.md, and Dual-Mode YouTube Shorts Auto-Upload (YouTube Data API v3 + Browser Studio Fallback).",
+  "version": "1.4.0",
+  "description": "End-to-end automated vertical video studio (YouTube Shorts & TikTok) with interactive clip-format & multi-channel intake, Google Flow Credit Guard (10-20 cr/video via Veo 3.1 Lite 8s + 0-credit flow_slice & Flow_Library), natural Gemini/Flow Thai Voice, Thai-safe Chrome RGBA subtitles, 3-round QA loop, continuous EPISODE_LOG.md & CREDIT_LEDGER.md, and Multi-Channel YouTube Shorts Auto-Upload (Data API v3 + Channel Identity Lock + Browser Studio Fallback).",
   "author": {
     "name": "ThiraphongmZOZ",
     "url": "https://github.com/ThiraphongmZOZ"
@@ -16,6 +16,6 @@
   "suggestedPrompts": [
     "/auto-make-short ปลั๊กไฟอัจฉริยะวัดค่าไฟเรียลไทม์",
     "/auto-make-short ทำคลิป TikTok ปักตะกร้า โหมด Eco เรื่องเครื่องดูดฝุ่นจิ๋วเป่าคีย์บอร์ด",
-    "/auto-make-short ทำคลิป YouTube Shorts หลายซีนต่อเนื่อง พร้อมอัปโหลดขึ้น YouTube Shorts หลังผ่าน QA"
+    "/auto-make-short ทำคลิปสุขภาพเรื่อง TDEE ลงช่อง health พร้อมอัปขึ้น YouTube Shorts"
   ]
 }
