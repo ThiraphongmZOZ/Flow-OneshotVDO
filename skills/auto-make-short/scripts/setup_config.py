@@ -1,0 +1,352 @@
+"""
+Interactive Config Setup Wizard & Pre-Flight System Doctor for auto-make-short.
+Makes setting up Google Flow credit caps, natural voiceover preferences, channel branding,
+and optional API keys fast and beginner-friendly — and verifies the machine is 100% ready.
+
+Usage:
+    # 1. Guided interactive setup (press Enter to accept recommended defaults)
+    python setup_config.py --workspace ./my-shorts-studio
+
+    # 2. Check all dependencies & workspace readiness before running One-Shot
+    python setup_config.py --workspace ./my-shorts-studio --doctor
+
+    # 3. View current active config summary (API keys masked)
+    python setup_config.py --workspace ./my-shorts-studio --show
+
+    # 4. Non-interactive quick setup with flags
+    python setup_config.py --workspace ./my-shorts-studio --quick --plan standard --profile eco --monthly-limit 1000
+"""
+import argparse
+import importlib
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+from _common import SCRIPTS_DIR, deep_merge, find_chrome, load_config, resolve_workspace
+from credit_guard import ensure_credit_ledger, get_budget_cfg, load_ledger, render_ledger_markdown
+
+VOICE_PRESETS = [
+    ("1", "voices/achird", "ชาย — เป็นกันเอง ทันสมัย เล่าเรื่องลื่น (แนะนำ)"),
+    ("2", "voices/fenrir", "ชาย — วัยรุ่น กระฉับกระเฉง สนุกสนาน"),
+    ("3", "voices/charon", "ชาย — ทุ้ม สุขุม น่าเชื่อถือ เหมาะกับสารคดี/นวัตกรรม"),
+    ("4", "voices/aoede", "หญิง — สดใส ชัดเจน เป็นธรรมชาติ"),
+    ("5", "voices/autonoe", "หญิง — นุ่มนวล ฟังสบาย"),
+]
+
+PROFILE_CHOICES = [
+    ("1", "eco", "ประหยัดสุด (Eco): 10–20 cr/คลิป (สูงสุด 2 คลิป Flow + ตัด 2 ช็อต/คลิป) [แนะนำ]"),
+    ("2", "balanced", "สมดุลคุณภาพ-งบ (Balanced): 20–35 cr/คลิป (สูงสุด 3 คลิป Flow)"),
+    ("3", "series", "ซีรีส์หลายซีนต่อเนื่อง (Series): 40–75 cr/คลิป (สูงสุด 5 คลิป Flow ล็อกตัวละคร)"),
+]
+
+
+def mask_secret(val: str) -> str:
+    if not val:
+        return "(ไม่ได้ตั้ง — ใช้โหมดฟรีไม่ต้องมี Key)"
+    if len(val) <= 8:
+        return "****"
+    return val[:4] + "..." + val[-4:]
+
+
+def ask(prompt: str, default: str = "") -> str:
+    suffix = f" [{default}]" if default != "" else ""
+    try:
+        ans = input(f"{prompt}{suffix}: ").strip()
+    except EOFError:
+        return default
+    return ans if ans != "" else default
+
+
+def ask_int(prompt: str, default: int, min_val: int = 0) -> int:
+    while True:
+        raw = ask(prompt, str(default))
+        try:
+            v = int(raw)
+            if v >= min_val:
+                return v
+        except ValueError:
+            pass
+        print(f"  กรุณากรอกตัวเลข >= {min_val}")
+
+
+def ask_float(prompt: str, default: float, min_val: float = 0.7, max_val: float = 1.6) -> float:
+    while True:
+        raw = ask(prompt, f"{default:.2f}")
+        try:
+            v = float(raw)
+            if min_val <= v <= max_val:
+                return v
+        except ValueError:
+            pass
+        print(f"  กรุณากรอกตัวเลขระหว่าง {min_val} ถึง {max_val}")
+
+
+def print_config_summary(ws: Path, cfg: dict) -> None:
+    v = cfg.get("voice", {})
+    fm = cfg.get("flow_mcp", {})
+    cb = cfg.get("credit_budget", {})
+    vs = cfg.get("visual_sources", {})
+    br = cfg.get("branding", {})
+    prof_name = cb.get("default_profile", "eco")
+    prof = (cb.get("profiles") or {}).get(prof_name, {})
+
+    print("=" * 68)
+    print(f"ACTIVE CONFIG SUMMARY — {ws / 'config.json'}")
+    print("=" * 68)
+    print(f"  1. ชื่อช่อง / ลายน้ำ (Handle)     : {br.get('channel_watermark') or '(ไม่ใส่ลายน้ำ)'}")
+    print(f"  2. แพ็กเกจ Google Flow (Tier)     : {cb.get('plan_tier', 'standard')} (Veo 3.1 Lite = {10 if cb.get('plan_tier', 'standard') == 'standard' else 5} cr/คลิป 8s)")
+    print(f"  3. โหมดคุมเครดิตหลัก (Profile)    : {prof_name} — {prof.get('label', '')}")
+    print(f"  4. โควตาเครดิต รายวัน / รายเดือน   : {cb.get('daily_credit_limit', 50)} cr/วัน | {cb.get('monthly_credit_limit', 1000)} cr/เดือน")
+    print(f"  5. โมเดล Flow เริ่มต้น            : {fm.get('default_model', 'Veo 3.1 - Lite')} (count={fm.get('default_count', 1)}, {fm.get('default_resolution', '720p')})")
+    print(f"  6. เสียงพากย์ Flow (0 เครดิต)     : {v.get('flow_voice', 'voices/achird')} | ความเร็ว {v.get('flow_stitch_speed', 1.20)}x")
+    print(f"  7. Gemini TTS API Key (เสริม)     : {mask_secret(v.get('gemini_api_key', ''))}")
+    print(f"  8. Pexels / Pixabay Key (เสริม)   : {mask_secret(vs.get('pexels_api_key', ''))} / {mask_secret(vs.get('pixabay_api_key', ''))}")
+    print("=" * 68)
+
+
+def run_doctor(ws: Path) -> int:
+    print("=" * 68)
+    print(f"AUTO MAKE SHORT — SYSTEM DOCTOR ({ws})")
+    print("=" * 68)
+    required_failures = 0
+    warnings = 0
+
+    def ok(label: str, detail: str):
+        print(f"  [OK]      {label:<28} {detail}")
+
+    def warn(label: str, detail: str):
+        nonlocal warnings
+        warnings += 1
+        print(f"  [WARN]    {label:<28} {detail}")
+
+    def fail(label: str, detail: str):
+        nonlocal required_failures
+        required_failures += 1
+        print(f"  [MISSING] {label:<28} {detail}")
+
+    # 1. Core runtime binaries
+    py_ver = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+    if sys.version_info >= (3, 10):
+        ok("Python >= 3.10", py_ver)
+    else:
+        fail("Python >= 3.10", f"พบ {py_ver} — กรุณาอัปเดตเป็น Python 3.10+")
+
+    for tool, fix in [
+        ("ffmpeg", "ติดตั้ง FFmpeg แล้วเพิ่มเข้า PATH (Windows: winget install Gyan.FFmpeg)"),
+        ("ffprobe", "มากับแพ็กเกจ FFmpeg — ตรวจสอบ PATH"),
+        ("node", "ติดตั้ง Node.js 18+ (https://nodejs.org) สำหรับ yt-dlp & flow-mcp"),
+        ("yt-dlp", "รัน: pip install yt-dlp"),
+    ]:
+        path = shutil.which(tool)
+        if path:
+            ok(tool, path)
+        else:
+            fail(tool, fix)
+
+    # 2. Chrome / Edge
+    cfg = load_config(ws)
+    try:
+        chrome = find_chrome(cfg)
+        ok("Chrome / Edge (Subtitles)", chrome)
+    except Exception as exc:
+        fail("Chrome / Edge (Subtitles)", str(exc))
+
+    # 3. Python packages
+    for mod, pkg in [
+        ("PIL", "Pillow"),
+        ("requests", "requests"),
+        ("numpy", "numpy"),
+        ("scipy", "scipy"),
+        ("edge_tts", "edge-tts"),
+    ]:
+        try:
+            importlib.import_module(mod)
+            ok(f"Python pkg: {pkg}", "installed")
+        except ImportError:
+            fail(f"Python pkg: {pkg}", f'รัน: pip install -r "{SCRIPTS_DIR / "requirements.txt"}"')
+
+    # 4. Google Flow MCP check (advisory — needed for AI video & Flow Voice)
+    home_flow = Path.home() / ".flow-mcp"
+    cookies_file = home_flow / "cookies.json"
+    flow_bin = shutil.which("flow-mcp")
+    if not flow_bin:
+        for cand in sorted(home_flow.glob("bin-*/node_modules/@flow-mcp/*/bin/flow-mcp*"), reverse=True):
+            flow_bin = str(cand)
+            break
+    if flow_bin and cookies_file.exists():
+        ok("flow-mcp + cookies", f"{flow_bin} (signed-in cookies found)")
+    elif flow_bin:
+        warn("flow-mcp login", f"พบ {flow_bin} แต่ยังไม่พบ cookies.json — รัน flow-mcp login หรือเรียก flow_login 1 ครั้ง")
+    else:
+        warn("flow-mcp (Optional/Rec.)", "ยังไม่พบใน PATH — ติดตั้งด้วย: npm install -g @flow-mcp/cli@latest && flow-mcp login")
+
+    # 5. Workspace readiness
+    print("-" * 68)
+    print(f"  Workspace checks: {ws}")
+    ws_checks = [
+        (ws / "config.json", "config.json", f'รัน: python "{SCRIPTS_DIR / "init_studio.py"}" --workspace "{ws}"'),
+        (ws / "01_BRANDING_AND_PLAN" / "EPISODE_LOG.md", "EPISODE_LOG.md", "สร้างอัตโนมัติเมื่อรัน init_studio.py"),
+        (ws / "01_BRANDING_AND_PLAN" / "CREDIT_LEDGER.md", "CREDIT_LEDGER.md", "สร้างอัตโนมัติเมื่อรัน init_studio.py"),
+        (ws / "04_SHARED_ASSETS" / "SFX" / "whoosh.wav", "Starter SFX Pack", "สร้างอัตโนมัติเมื่อรัน init_studio.py"),
+        (ws / "04_SHARED_ASSETS" / "BGM" / "tech_pulse_default.wav", "Starter BGM", "สร้างอัตโนมัติเมื่อรัน init_studio.py"),
+        (ws / "04_SHARED_ASSETS" / "Overlays" / "safe_zone_9x16_guide.png", "Safe Zone 9:16 Guide", "สร้างอัตโนมัติเมื่อรัน init_studio.py"),
+        (ws / "04_SHARED_ASSETS" / "Brand_Kit" / "fonts" / "Kanit-ExtraBold.ttf", "Font Kanit-ExtraBold", "ดาวน์โหลดอัตโนมัติเมื่อรัน init_studio.py"),
+    ]
+    for path, label, hint in ws_checks:
+        if path.exists():
+            ok(label, str(path.relative_to(ws)))
+        else:
+            warn(label, hint)
+
+    print("=" * 68)
+    if required_failures == 0:
+        print(f"DOCTOR RESULT: READY! (0 required issues, {warnings} warnings)")
+        return 0
+    print(f"DOCTOR RESULT: NOT READY ({required_failures} required items missing, {warnings} warnings)")
+    return 1
+
+
+def save_config(ws: Path, cfg: dict) -> Path:
+    ws.mkdir(parents=True, exist_ok=True)
+    cfg_path = ws / "config.json"
+    cfg_path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    # Sync ledger display with updated budget caps
+    if (ws / "01_BRANDING_AND_PLAN").exists():
+        ensure_credit_ledger(ws)
+        render_ledger_markdown(ws, load_ledger(ws), get_budget_cfg(ws))
+    return cfg_path
+
+
+def run_interactive_wizard(ws: Path) -> int:
+    cfg = load_config(ws)
+    print("=" * 68)
+    print("AUTO MAKE SHORT — ตั้งค่า Config แบบง่าย (กด Enter เพื่อใช้ค่าแนะนำ)")
+    print(f"Workspace: {ws}")
+    print("=" * 68)
+
+    # 1. Channel watermark
+    cur_handle = cfg.get("branding", {}).get("channel_watermark", "")
+    print("\n[1/6] ชื่อช่อง / ลายน้ำมุมจอ (ไม่บังคับ — เว้นว่างได้)")
+    handle = ask("  ชื่อช่อง เช่น @MyTechShorts (พิมพ์ none เพื่อลบ)", cur_handle)
+    cfg.setdefault("branding", {})["channel_watermark"] = "" if handle.lower() == "none" else handle
+
+    # 2. Google Flow Plan Tier
+    cur_tier = cfg.get("credit_budget", {}).get("plan_tier", "standard")
+    print("\n[2/6] แพ็กเกจ Google Flow ที่คุณใช้งานอยู่:")
+    print("  1) standard — Free / Plus / Pro (Veo 3.1 Lite = 10 เครดิต/คลิป 8s) [ค่าเริ่มต้น]")
+    print("  2) ultra    — Google AI Ultra   (Veo 3.1 Lite = 5 เครดิต/คลิป 8s)")
+    tier_pick = ask("  เลือก (1 หรือ 2)", "2" if cur_tier == "ultra" else "1")
+    cfg.setdefault("credit_budget", {})["plan_tier"] = "ultra" if tier_pick in ("2", "ultra") else "standard"
+
+    # 3. Credit Budget Profile
+    cur_prof = cfg.get("credit_budget", {}).get("default_profile", "eco")
+    print("\n[3/6] โหมดคุมเครดิตหลัก (ป้องกันเครดิตไหลอัตโนมัติ):")
+    for num, key, desc in PROFILE_CHOICES:
+        print(f"  {num}) {desc}")
+    default_pnum = next((n for n, k, _ in PROFILE_CHOICES if k == cur_prof), "1")
+    prof_pick = ask("  เลือก (1-3)", default_pnum)
+    chosen_prof = next((k for n, k, _ in PROFILE_CHOICES if prof_pick in (n, k)), "eco")
+    cfg["credit_budget"]["default_profile"] = chosen_prof
+
+    # 4. Daily & Monthly limits
+    print("\n[4/6] เพดานเครดิต Google Flow (ระบบจะแจ้งเตือน/บล็อกก่อนเกินงบ):")
+    cur_daily = int(cfg["credit_budget"].get("daily_credit_limit", 50))
+    cur_monthly = int(cfg["credit_budget"].get("monthly_credit_limit", 1000))
+    cfg["credit_budget"]["daily_credit_limit"] = ask_int("  โควตารายวัน (เครดิต/วัน — บัญชีฟรีได้ 50/วัน)", cur_daily, min_val=10)
+    cfg["credit_budget"]["monthly_credit_limit"] = ask_int("  เพดานรายเดือน (เครดิต/เดือน)", cur_monthly, min_val=50)
+
+    # 5. Voiceover preset
+    cur_voice = cfg.get("voice", {}).get("flow_voice", "voices/achird")
+    cur_speed = float(cfg.get("voice", {}).get("flow_stitch_speed", 1.20))
+    print("\n[5/6] เสียงพากย์ไทยธรรมชาติจาก Google Flow (ฟรี 0 เครดิตวิดีโอ!):")
+    for num, vid, desc in VOICE_PRESETS:
+        print(f"  {num}) {vid:<16} — {desc}")
+    default_vnum = next((n for n, v, _ in VOICE_PRESETS if v == cur_voice), "1")
+    v_pick = ask("  เลือกเสียงหลัก (1-5)", default_vnum)
+    chosen_voice = next((v for n, v, _ in VOICE_PRESETS if v_pick in (n, v)), "voices/achird")
+    cfg.setdefault("voice", {})["flow_voice"] = chosen_voice
+    cfg["voice"]["flow_stitch_speed"] = ask_float("  ความเร็วเสียงพากย์สาย Shorts (แนะนำ 1.15 - 1.25)", cur_speed, 0.8, 1.5)
+
+    # 6. Optional API keys
+    print("\n[6/6] API Keys เสริม (ไม่จำเป็นต้องใส่ — กด Enter ข้ามได้หมด ระบบใช้โหมดฟรีได้ 100%):")
+    g_key = ask("  Gemini API Key (สำหรับ TTS API เสริม ถ้าไม่ใช้ Flow Voice)", "")
+    if g_key:
+        cfg["voice"]["gemini_api_key"] = g_key
+    p_key = ask("  Pexels API Key (สำหรับโหลด Stock Video 4K ฟรี)", "")
+    if p_key:
+        cfg.setdefault("visual_sources", {})["pexels_api_key"] = p_key
+    px_key = ask("  Pixabay API Key (สำหรับโหลด Stock Video ฟรี)", "")
+    if px_key:
+        cfg.setdefault("visual_sources", {})["pixabay_api_key"] = px_key
+
+    saved = save_config(ws, cfg)
+    print(f"\n[OK] บันทึกการตั้งค่าเรียบร้อย -> {saved}\n")
+    print_config_summary(ws, cfg)
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Interactive Config Setup Wizard & System Doctor for auto-make-short")
+    parser.add_argument("--workspace", type=Path, default=None, help="Target workspace folder (auto-detected or cwd)")
+    parser.add_argument("--doctor", action="store_true", help="Run full pre-flight system & workspace health check")
+    parser.add_argument("--show", action="store_true", help="Display current config.json summary (keys masked)")
+    parser.add_argument("--quick", action="store_true", help="Non-interactive mode: apply CLI flags or recommended Eco defaults")
+    parser.add_argument("--plan", choices=["standard", "ultra"], default=None, help="Google Flow plan tier")
+    parser.add_argument("--profile", choices=["eco", "balanced", "series"], default=None, help="Default credit budget profile")
+    parser.add_argument("--daily-limit", type=int, default=None, help="Daily Flow credit cap")
+    parser.add_argument("--monthly-limit", type=int, default=None, help="Monthly Flow credit cap")
+    parser.add_argument("--voice", default=None, help="Flow preset voice (e.g. voices/achird, voices/fenrir, voices/aoede)")
+    parser.add_argument("--speed", type=float, default=None, help="Flow voiceover stitch speed (e.g. 1.20)")
+    parser.add_argument("--handle", default=None, help="Channel handle / watermark (e.g. @MyChannel)")
+    parser.add_argument("--gemini-key", default=None, help="Optional Gemini API key")
+    parser.add_argument("--pexels-key", default=None, help="Optional Pexels API key")
+    parser.add_argument("--pixabay-key", default=None, help="Optional Pixabay API key")
+    args = parser.parse_args()
+
+    ws = resolve_workspace(args.workspace)
+
+    if args.doctor:
+        sys.exit(run_doctor(ws))
+
+    if args.show:
+        print_config_summary(ws, load_config(ws))
+        sys.exit(0)
+
+    has_flags = any(
+        x is not None
+        for x in (args.plan, args.profile, args.daily_limit, args.monthly_limit, args.voice, args.speed, args.handle, args.gemini_key, args.pexels_key, args.pixabay_key)
+    )
+    if args.quick or has_flags:
+        cfg = load_config(ws)
+        if args.plan is not None:
+            cfg.setdefault("credit_budget", {})["plan_tier"] = args.plan
+        if args.profile is not None:
+            cfg.setdefault("credit_budget", {})["default_profile"] = args.profile
+        if args.daily_limit is not None:
+            cfg.setdefault("credit_budget", {})["daily_credit_limit"] = args.daily_limit
+        if args.monthly_limit is not None:
+            cfg.setdefault("credit_budget", {})["monthly_credit_limit"] = args.monthly_limit
+        if args.voice is not None:
+            cfg.setdefault("voice", {})["flow_voice"] = args.voice
+        if args.speed is not None:
+            cfg.setdefault("voice", {})["flow_stitch_speed"] = args.speed
+        if args.handle is not None:
+            cfg.setdefault("branding", {})["channel_watermark"] = args.handle
+        if args.gemini_key is not None:
+            cfg.setdefault("voice", {})["gemini_api_key"] = args.gemini_key
+        if args.pexels_key is not None:
+            cfg.setdefault("visual_sources", {})["pexels_api_key"] = args.pexels_key
+        if args.pixabay_key is not None:
+            cfg.setdefault("visual_sources", {})["pixabay_api_key"] = args.pixabay_key
+        saved = save_config(ws, cfg)
+        print(f"[OK] Saved config -> {saved}")
+        print_config_summary(ws, cfg)
+        sys.exit(0)
+
+    sys.exit(run_interactive_wizard(ws))
+
+
+if __name__ == "__main__":
+    main()

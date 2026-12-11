@@ -13,9 +13,11 @@ cookies.json
 *.db
 
 # Generated heavy media & private production workspaces
+01_BRANDING_AND_PLAN/
 03_EPISODES/
 04_SHARED_ASSETS/
 05_EXPORTS_READY/
+/studio_dashboard.html
 *.mp4
 *.mov
 *.mkv

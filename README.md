@@ -1,149 +1,212 @@
 # Flow-OneshotVDO (`auto-make-short`)
 
-**End-to-End Automated Vertical Video Studio (YouTube Shorts & TikTok — 9:16, 1080×1920)**  
-Agent Skill + Antigravity Plugin + Portable Python/FFmpeg Production Engine
+**One-Shot Automated Vertical Video Studio (YouTube Shorts & TikTok — 9:16, 1080×1920)**  
+Agent Skill + Antigravity Plugin + Google Flow Credit Guard (`10–20 cr/คลิป`) + Portable Python/FFmpeg Engine
 
-ส่งแค่ **"หัวข้อ"** ให้ AI Agent แล้วระบบจะ **ถามประเภทคลิปที่ต้องการก่อนเริ่ม** (คลิปสั้นทั่วไป / YouTube Shorts หลายซีนต่อเนื่อง / TikTok ปักตะกร้าพร้อมขอลิงก์สินค้าอัตโนมัติ) จากนั้นรันครบวงจรตั้งแต่: **วิจัยข้อมูล → เขียนสคริปต์ → เจนเสียงพากย์ธรรมชาติฟรีผ่าน Google Flow (`flow_voice_preview`) → เจนวิดีโอ AI 9:16 ผ่าน `flow-mcp` + ตัดฟุตเทจจริง 3–4 วิ (`yt-dlp`) → เรนเดอร์ซับไทยคมชัดไร้สระลอย (`Chrome RGBA`) → ตัดต่อมิกซ์เสียง FFmpeg → วนลูป QA ตรวจภาพจริง 6 เฟรมสูงสุด 3 รอบ → บันทึกประวัติแยกหมวดหมู่ลง `EPISODE_LOG.md`** จนได้ไฟล์ `.mp4` พร้อมโพสต์!
-
----
-
-## Architecture / ภาพรวมการทำงาน
+ส่งแค่ **"หัวข้อ"** ให้ AI Agent แล้วระบบจะ **ถามประเภทคลิป** (คลิปสั้น / YouTube Shorts หลายซีนต่อเนื่อง / TikTok ปักตะกร้าพร้อมขอลิงก์สินค้า) → **คุมเครดิต Google Flow อัตโนมัติ** → **เจนวิดีโอ + เสียงพากย์ไทยธรรมชาติฟรี (`0 cr`) + ตัดฟุตเทจจริง** → **เรนเดอร์ซับไทยคมชัดไร้สระลอย** → **ตัดต่อมิกซ์เสียง + วนลูป QA ตรวจภาพ 6 เฟรม** → **บันทึกประวัติแยกหมวดหมู่ลง `EPISODE_LOG.md` และบัญชีเครดิต `CREDIT_LEDGER.md`** ครบจบในรอบเดียว!
 
 ```mermaid
 flowchart LR
-    A["1. Topic Command"] --> A2{"2. Interactive Intake\n(Format + Product Link?)"}
-    A2 --> B["3. Fact-Check & Manifest"]
-    B --> C["4. Natural Voice (Flow Voice / Gemini TTS)"]
-    B --> D["5. Real Moving Video (Flow MCP + yt-dlp + Screen)"]
-    C --> E["6. Chrome RGBA Subtitles (Thai Safe Zone)"]
-    D --> F["7. FFmpeg Compose + Ambient/BGM/SFX Mix"]
-    E --> F
-    F --> G["8. 3-Round QA Loop (ffprobe + 6-Frame Audit)"]
-    G -- "Fix & Re-render" --> B
-    G -- "PASS" --> H["9. MP4 + Publishing Pack + EPISODE_LOG.md"]
-```
-
-### จุดเด่นหลัก (Key Highlights)
-- **Google Flow Credit Guard & Eco Mode (`10–20 cr/คลิป`):** คุมงบเครดิตอัตโนมัติด้วย `credit_guard.py` (ล็อก `count: 1`, ใช้ `Veo 3.1 - Lite 8s = 10 cr` แล้วตัดแบ่งเป็น 2 ช็อตด้วย `flow_slice` เหลือ `5 cr/ช็อต` + รีไซเคิลคลิปใน `Flow_Library` `0 cr` + เสียงพากย์ `flow_voice_preview` `0 cr` + กัน `Omni 1.2 Flash >10s` ที่คิดเรต 2 เท่า) พร้อมสมุดบัญชี `CREDIT_LEDGER.md` แสดงยอดคงเหลือและประมาณการจำนวนคลิปที่ทำได้เพิ่ม!
-- **Interactive Clip-Format Intake + Affiliate Link Gate:** แค่พิมพ์ `/auto-make-short <หัวข้อ>` ระบบจะถามก่อนว่าต้องการทำ **คลิปสั้นทั่วไป**, **YouTube Shorts หลายซีนต่อเนื่อง**, **TikTok ปักตะกร้า** หรือ **กำหนดเอง** — และถ้าเลือก **TikTok ปักตะกร้า** แต่ยังไม่ได้แนบลิงก์สินค้า ระบบจะขอลิงก์สินค้าก่อนเขียนสคริปต์และดึงรายละเอียดจริงมาใส่แพ็กปักตะกร้าให้อัตโนมัติ
-- **Continuous Categorized `EPISODE_LOG.md`:** บันทึกประวัติทุกคลิปแยกตามประเภทคลิปพร้อมโน้ตสั้นๆ ลิงก์สินค้า และสถานะลง `01_BRANDING_AND_PLAN/EPISODE_LOG.md` อัตโนมัติทุกตอน เพื่อเช็กไม่ให้หัวข้อซ้ำและวางแผนซีรีส์ต่อได้ทันที
-- **100% Real Moving Video (No Slideshows):** ผสมวิดีโอ AI 9:16 จาก Google Flow (`Omni 1.2 Flash` / `Veo 3.1`) กับฟุตเทจเดโมสินค้าจริง 3–5 วิ (`yt-dlp` ปิดเสียงเดิม + ปรับสีตามหลัก Fair Use) และ `screen_video` อัดหน้าเว็บเลื่อนจริง
-- **Free Natural Voiceover (Zero API Key):** ใช้ `flow_voice_preview` + `stitch_flow_voices.py` ดึงเสียง Gemini Native TTS (`audio/wav` แท้) จากสมาชิก Google Flow ทีละบรรทัดโดยไม่เสียเครดิตเจนวิดีโอ (พร้อมรองรับ Gemini 2.5 Flash TTS API, นำเข้า `.wav` จาก Google AI Studio, หรือ `edge-tts` สำรอง)
-- **Flawless Thai/Unicode Subtitles:** เรนเดอร์ซับไตเติลโปร่งใส `1080×1920 RGBA` ด้วย Chrome Headless + ฟอนต์ `Kanit-ExtraBold` หมดปัญหาวรรณยุกต์/สระไทยซ้อน พร้อมไฮไลต์คำสำคัญและกรอบ Safe Zone ร่วมของ YouTube Shorts + TikTok
-- **Hybrid Audio Mixing:** เก็บเสียงบรรยากาศจริง (Ambient/SFX) จากคลิป Google Flow ไว้เบาๆ (`-18 dB`) ใต้เสียงพากย์ (`-14 LUFS`) + BGM ปลอดลิขสิทธิ์ (`-24 dB`) + SFX จุดเปลี่ยนช็อต
-- **Built-in 3-Round Visual QA Loop:** ตรวจสเปก `ffprobe` + สร้างภาพ `qa_contact_sheet.png` 6 เฟรมพร้อมเส้น Safe Zone ให้ Agent เปิดตรวจด้วยสายตาและแก้เองจนผ่าน
-- **Offline Studio Dashboard:** แถมไฟล์ `templates/studio_dashboard.html` เปิดในเบราว์เซอร์ได้ทันที (จับเวลาสคริปต์ H.C.B.R., จอจำลอง 9:16 Safe Zone, ตารางคิวผลิต และเครื่องคำนวณ Golden Numbers KPI)
-
----
-
-## Prerequisites / สิ่งที่ต้องมีบนเครื่อง
-
-- **Python 3.11+** + **FFmpeg (`ffmpeg` & `ffprobe`)** ใน PATH
-- **Node.js 18+** (`node` & `npx`)
-- **Google Chrome** (หรือ Chromium / Microsoft Edge)
-- **สำหรับใช้ Google Flow (แนะนำ):** ติดตั้ง MCP Server ของคอมมูนิตี้ [`ByteLandTechnology/flow-mcp`](https://github.com/ByteLandTechnology/flow-mcp) เวอร์ชัน **`2.12.0+`** (ใช้บัญชีสมาชิก Google Flow ของคุณเอง ไม่ต้องเสียค่า API แยก)
-
----
-
-## Installation / วิธีติดตั้ง (เลือกได้ 3 แบบ)
-
-### วิธีที่ 1: ติดตั้งเป็น Agent Skill ในคำสั่งเดียว (Antigravity / Claude Code / Cursor / Codex)
-```bash
-npx skills add ThiraphongmZOZ/Flow-OneshotVDO
-```
-
-### วิธีที่ 2: ติดตั้งเป็น Antigravity Plugin
-ติดตั้งผ่าน CLI หรือ Clone ไปไว้ในโฟลเดอร์ปลั๊กอินของ Antigravity:
-```bash
-agy plugin install https://github.com/ThiraphongmZOZ/Flow-OneshotVDO
-```
-หรือติดตั้งแบบ Manual ที่:
-- Windows: `%USERPROFILE%\.gemini\config\plugins\auto-make-short`
-- macOS / Linux: `~/.gemini/config/plugins/auto-make-short`
-
-*(Repo นี้มี `plugin.json`, `assets/logo.svg`, `rules/AGENTS.md` และ `skills/auto-make-short/SKILL.md` ครบตามมาตรฐาน Antigravity Plugin พร้อมใช้งานทันที)*
-
-### วิธีที่ 3: Clone ใช้งานตรงในโปรเจกต์
-```bash
-git clone https://github.com/ThiraphongmZOZ/Flow-OneshotVDO.git
-cd Flow-OneshotVDO
-pip install -r skills/auto-make-short/scripts/requirements.txt
+    A["0. Setup Config & --doctor"] --> B["1. Topic Command"]
+    B --> C{"2. Intake\n(Format + Link?)"}
+    C --> D["3. Credit Guard Check\n(Eco 10-20 cr)"]
+    D --> E["4. Flow Video + flow_slice\n+ yt-dlp / Screen + Flow Voice (0 cr)"]
+    E --> F["5. Chrome RGBA Subtitles\n+ FFmpeg Audio Mix"]
+    F --> G["6. 3-Round Visual QA Loop"]
+    G -- "0-cr Fix First" --> F
+    G -- "PASS" --> H["7. MP4 + Publishing Pack\n+ EPISODE_LOG & CREDIT_LEDGER"]
 ```
 
 ---
 
-## Setup Workspace & Google Flow MCP (ทำครั้งเดียว)
+## Step-by-Step: ตั้งค่า Config ก่อนใช้งานจริง (ทำครั้งเดียวจบใน 3 นาที)
 
-### 1. ติดตั้งแพ็กเกจ Python และสร้าง Workspace ผลิตคลิป
+> **สำคัญ:** แนะนำให้ทำครบทั้ง **5 ขั้นตอนด้านล่าง** ก่อนสั่งผลิตคลิปแรก เพื่อให้เสียงไทย, ซับไทย, Google Flow MCP และตัวคุมเครดิตทำงานแบบ One-Shot ได้ 100% โดยไม่สะดุด
+
+### ขั้นที่ 1: ติดตั้งโปรแกรมพื้นฐาน + ดึงสกิลลงเครื่อง
+
+สิ่งที่ต้องมีบนเครื่อง: **Python 3.10+**, **FFmpeg (`ffmpeg` + `ffprobe`)**, **Node.js 18+**, และ **Google Chrome** (หรือ Edge/Chromium)
+
+เลือกวิธีติดตั้งได้ 3 แบบ:
+
+- **แบบที่ 1 — ติดตั้งเป็น Agent Skill (Antigravity / Claude Code / Cursor / Codex):**
+  ```bash
+  npx skills add ThiraphongmZOZ/Flow-OneshotVDO
+  ```
+- **แบบที่ 2 — ติดตั้งเป็น Antigravity Plugin เต็มรูปแบบ:**
+  ```bash
+  agy plugin install https://github.com/ThiraphongmZOZ/Flow-OneshotVDO
+  ```
+- **แบบที่ 3 — Clone มาใช้งานตรงๆ บนเครื่อง:**
+  ```bash
+  git clone https://github.com/ThiraphongmZOZ/Flow-OneshotVDO.git
+  cd Flow-OneshotVDO
+  pip install -r skills/auto-make-short/scripts/requirements.txt
+  ```
+
+*(หากใช้แบบที่ 1 หรือ 2 อย่าลืมรัน `pip install -r <path-to-skill>/scripts/requirements.txt` 1 ครั้ง)*
+
+---
+
+### ขั้นที่ 2: สร้าง Workspace ผลิตคลิป (`init_studio.py`)
+
+สร้างโฟลเดอร์สตูดิโอของคุณ (แยกจากโฟลเดอร์โค้ด หรือใช้ `./my-shorts-studio` ก็ได้):
+
 ```bash
-pip install -r skills/auto-make-short/scripts/requirements.txt
 python skills/auto-make-short/scripts/init_studio.py --workspace ./my-shorts-studio
 ```
-คำสั่ง `init_studio.py` จะสร้างโครงสร้างโฟลเดอร์ทั้งหมด ดาวน์โหลดฟอนต์ไทย (`Kanit-ExtraBold`, `IBMPlexSansThai-Bold`), สังเคราะห์ชุดเสียง SFX/BGM ปลอดลิขสิทธิ์ และสร้างภาพ `safe_zone_9x16_guide.png` ให้อัตโนมัติ
 
-### 2. เชื่อมต่อ Google Flow MCP (`flow-mcp` v2.12.0+)
-ติดตั้งและล็อกอิน 1 ครั้งด้วยบัญชี Google ที่มีแพ็กเกจ Flow:
+คำสั่งนี้จะสร้างทุกอย่างให้อัตโนมัติในครั้งเดียว:
+- โฟลเดอร์งาน (`01_BRANDING_AND_PLAN/`, `03_EPISODES/`, `04_SHARED_ASSETS/Flow_Library/`, `05_EXPORTS_READY/`)
+- ไฟล์ตั้งค่าเริ่มต้น `config.json`, สมุดประวัติ `EPISODE_LOG.md`, บัญชีเครดิต `CREDIT_LEDGER.md` และ `studio_dashboard.html`
+- ดาวน์โหลดฟอนต์ไทย `Kanit-ExtraBold.ttf` + สังเคราะห์ชุดเสียง SFX/BGM ปลอดลิขสิทธิ์ + ภาพกรอบ `safe_zone_9x16_guide.png`
+
+---
+
+### ขั้นที่ 3: ตั้งค่า `config.json` แบบง่าย (เลือกได้ 3 วิธี)
+
+#### วิธี A (แนะนำ — ง่ายที่สุด): รันตัวช่วยตั้งค่าแบบถาม-ตอบ 6 ข้อ
+```bash
+python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio
+```
+ตัวช่วยจะถามทีละข้อเป็นภาษาไทย (**กด `Enter` ข้ามได้ทุกข้อเพื่อใช้ค่าแนะนำโหมดประหยัดเครดิต**):
+1. ชื่อช่อง / ลายน้ำมุมจอ (ไม่บังคับ)
+2. แพ็กเกจ Google Flow (`standard` หรือ `ultra`)
+3. โหมดคุมเครดิตหลัก (`eco` / `balanced` / `series`)
+4. โควตาเครดิตรายวัน & รายเดือน (`50 / 1000`)
+5. เสียงพากย์ไทยธรรมชาติจาก Google Flow (`achird` / `fenrir` / `charon` / `aoede` / `autonoe`) + ความเร็วพากย์ (`1.20x`)
+6. API Keys เสริม (`Gemini` / `Pexels` / `Pixabay` — **ไม่ใส่ก็ใช้งานฟรีได้ 100%**)
+
+#### วิธี B: ตั้งค่าในคำสั่งเดียวแบบไม่ต้องโต้ตอบ (Quick CLI)
+```bash
+python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio --quick \
+  --plan standard --profile eco --daily-limit 50 --monthly-limit 1000 \
+  --voice voices/achird --speed 1.20 --handle "@MyTechShorts"
+```
+
+#### วิธี C: แก้ไฟล์ `config.json` เอง (ดูต้นฉบับได้ที่ [`config.example.json`](./config.example.json))
+
+| หัวข้อใน `config.json` | ค่าแนะนำ | จำเป็นไหม? | คำอธิบายแบบเข้าใจง่าย |
+| :--- | :---: | :---: | :--- |
+| `credit_budget.plan_tier` | `"standard"` | **ควรตั้ง** | `"standard"` (Free/Plus/Pro: Veo 3.1 Lite = `10 cr`) หรือ `"ultra"` (`5 cr`) |
+| `credit_budget.default_profile` | `"eco"` | **ควรตั้ง** | `"eco"` (`10–20 cr/คลิป`), `"balanced"` (`20–35 cr`), `"series"` (`40–75 cr`) |
+| `credit_budget.daily_credit_limit` | `50` | **ควรตั้ง** | โควตาเครดิตรายวัน (บัญชีฟรีได้ `50 cr/วัน`) |
+| `credit_budget.monthly_credit_limit` | `1000` | **ควรตั้ง** | เพดานเครดิตรายเดือน ระบบจะบล็อกอัตโนมัติถ้าใกล้ทะลุงบ |
+| `flow_mcp.default_model` | `"Veo 3.1 - Lite"` | แนะนำคงเดิม | เหมาจ่าย `10 cr` ต่อคลิป `8s 720p` แล้วแบ่งตัด 2 ช็อตด้วย `flow_slice` เหลือ `5 cr/ช็อต`! |
+| `flow_mcp.default_count` | `1` | **ห้ามแก้เป็น 2** | ล็อกเจนทีละ 1 คลิป (ค่าเริ่มต้นของ Flow คือ 2 ซึ่งกินเครดิตเบิ้ล 2 เท่า) |
+| `voice.flow_voice` | `"voices/achird"` | เลือกตามชอบ | เสียงไทยธรรมชาติ **ฟรี `0 cr`**: `achird` (ชายเป็นกันเอง), `fenrir` (ชายวัยรุ่น), `charon` (ชายทุ้ม), `aoede` (หญิงสดใส), `autonoe` (หญิงนุ่ม) |
+| `voice.flow_stitch_speed` | `1.20` | แนะนำ `1.15–1.25` | ความเร็วเสียงพากย์สไตล์ Shorts กระชับไม่ยืด |
+| `branding.channel_watermark` | `""` | ไม่บังคับ | ชื่อช่อง/ลายน้ำเล็กๆ ใน Safe Zone เช่น `"@MyTechShorts"` |
+| `voice.gemini_api_key` | `""` | ไม่บังคับ | ใส่เฉพาะถ้าอยากใช้ Gemini TTS REST API แทนเสียงฟรีจาก Google Flow |
+| `visual_sources.pexels_api_key` / `pixabay_api_key` | `""` | ไม่บังคับ | ใส่เพิ่มได้ถ้าอยากดึงคลิป Stock 4K ฟรี (ถ้าไม่ใส่ ระบบดึงคลิปผ่าน `yt-dlp` ให้อัตโนมัติ) |
+
+ดูสรุปค่า Config ปัจจุบันได้ทุกเมื่อ (ซ่อน API Key อัตโนมัติ):
+```bash
+python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio --show
+```
+
+---
+
+### ขั้นที่ 4: เชื่อมต่อ Google Flow MCP (`flow-mcp` v2.12.0+)
+
+ติดตั้ง MCP Server ของคอมมูนิตี้ [`ByteLandTechnology/flow-mcp`](https://github.com/ByteLandTechnology/flow-mcp) และล็อกอินบัญชี Google ที่มี Flow 1 ครั้ง:
 ```bash
 npm install -g @flow-mcp/cli@latest
 flow-mcp login
 ```
-เพิ่มบล็อกนี้ใน `~/.gemini/config/mcp_config.json` (ปรับพาธให้ตรงกับเครื่องของคุณ):
-```json
-{
-  "mcpServers": {
-    "flow-mcp": {
-      "command": "flow-mcp",
-      "args": ["serve", "--home", "~/.flow-mcp"],
-      "env": {
-        "FLOW_MCP_PAUSE": "25,70"
+
+เพิ่มบล็อกนี้ใน `~/.gemini/config/mcp_config.json`:
+
+- **macOS / Linux:**
+  ```json
+  {
+    "mcpServers": {
+      "flow-mcp": {
+        "command": "flow-mcp",
+        "args": ["serve", "--home", "~/.flow-mcp"],
+        "env": { "FLOW_MCP_PAUSE": "25,70" }
       }
     }
   }
-}
-```
-*(บน Windows แนะนำชี้ `command` ตรงไปที่ไฟล์ `flow-mcp.exe` และใช้พาธเต็มของ `--home` เพื่อหลีกเลี่ยงข้อความ banner จาก `npx`)*
+  ```
+- **Windows** *(แนะนำชี้ตรงไปที่ไฟล์ `flow-mcp.exe` เพื่อเลี่ยงข้อความ banner จาก `npx`)*:
+  ```json
+  {
+    "mcpServers": {
+      "flow-mcp": {
+        "command": "C:\\Users\\<YOUR_USER>\\.flow-mcp\\bin-2.12.0\\node_modules\\@flow-mcp\\win32-x64\\bin\\flow-mcp.exe",
+        "args": ["serve", "--home", "C:\\Users\\<YOUR_USER>\\.flow-mcp"],
+        "env": { "FLOW_MCP_PAUSE": "25,70" }
+      }
+    }
+  }
+  ```
 
-### 3. (ทางเลือก) เสริมสกิลผู้กำกับภาพจากคอมมูนิตี้
-เพื่อยกระดับมุมกล้อง แสง และความต่อเนื่องของตัวละครข้ามช็อต สามารถติดตั้งชุดสกิลเสริมจาก [`calesthio/generative-media-skills`](https://github.com/calesthio/generative-media-skills) เพิ่มได้:
-```bash
-npx skills add calesthio/generative-media-skills --skill social-short-production google-veo character-design-continuity cinematic-shot-direction storyboard-previsualization generated-media-qa
-```
+*(ทางเลือกเสริม: เพิ่มสกิลผู้กำกับภาพจาก [`calesthio/generative-media-skills`](https://github.com/calesthio/generative-media-skills) ได้ด้วยคำสั่ง `npx skills add calesthio/generative-media-skills --skill social-short-production google-veo character-design-continuity cinematic-shot-direction storyboard-previsualization generated-media-qa`)*
 
 ---
 
-## Usage / วิธีสั่งงาน Agent
+### ขั้นที่ 5: รันตรวจความพร้อมทั้งเครื่อง (`--doctor`) ก่อนสั่งคลิปแรก!
 
-เปิด Workspace ที่สร้างไว้ (เช่น `./my-shorts-studio`) ใน Antigravity หรือ AI Agent ของคุณ แล้วสั่งได้เลย:
-
-- **สั่งแบบโยนแค่หัวข้อ (ให้ Agent ถามเลือกประเภทคลิปให้อัตโนมัติ):**
-  > `/auto-make-short ปลั๊กไฟอัจฉริยะวัดค่าไฟเรียลไทม์`
-  *(Agent จะถามทันทีว่าจะทำเป็น คลิปสั้นทั่วไป / YT Shorts หลายซีนต่อเนื่อง / TikTok ปักตะกร้า — และถ้าเลือกปักตะกร้าจะขอลิงก์สินค้าก่อนลงมือ)*
-- **สั่งตรงแบบระบุประเภทพร้อมลิงก์ (ข้ามคำถาม เริ่มผลิตทันที):**
-  > `/auto-make-short ทำคลิป TikTok ปักตะกร้า เรื่องเครื่องดูดฝุ่นจิ๋วเป่าคีย์บอร์ด ลิงก์สินค้า https://...`
-- **สั่งแบบซีรีส์ YouTube Shorts หลายซีนต่อเนื่อง:**
-  > `/auto-make-short ทำคลิป YouTube Shorts หลายซีนต่อเนื่อง เรื่องทำไมยางรถยนต์ไร้ลมยังไม่วิ่งเต็มถนน`
-
-### คำสั่ง CLI สำหรับรันเองโดยตรง
 ```bash
-# เปิดตอนใหม่พร้อมระบุประเภทคลิป (และลิงก์สินค้าถ้าเป็น tiktok_affiliate)
+python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio --doctor
+```
+
+คำสั่ง `--doctor` จะเช็กครบทุกอย่าง (`Python`, `ffmpeg`, `ffprobe`, `node`, `yt-dlp`, `Chrome/Edge`, ไลบรารี Python, `flow-mcp + cookies`, `config.json`, ฟอนต์ไทย, SFX/BGM และ Safe Zone) — ถ้าเห็น **`DOCTOR RESULT: READY!`** แปลว่าพร้อมสั่งผลิตแบบ One-Shot ทันที!
+
+---
+
+## วิธีสั่งผลิตคลิปแบบ One-Shot (Interactive Intake + Credit Guard)
+
+เปิด Workspace ของคุณ (`./my-shorts-studio`) ใน Antigravity หรือ AI Agent แล้วสั่งได้เลย:
+
+1. **สั่งแบบโยนแค่หัวข้อ (Agent จะถามเลือกประเภทคลิปให้ก่อนเริ่ม):**
+   > `/auto-make-short ปลั๊กไฟอัจฉริยะวัดค่าไฟเรียลไทม์`
+   - ระบบจะถามให้เลือก: **(1) คลิปสั้นทั่วไป**, **(2) YouTube Shorts หลายซีนต่อเนื่อง**, **(3) TikTok ปักตะกร้า** *(หากเลือกข้อนี้และยังไม่ได้แนบลิงก์ ระบบจะขอลิงก์สินค้าก่อนเขียนสคริปต์)*, หรือ **(4) กำหนดเอง**
+2. **สั่งตรงแบบระบุประเภท + ลิงก์ (ข้ามคำถาม เริ่มทำทันที):**
+   > `/auto-make-short ทำคลิป TikTok ปักตะกร้า โหมด Eco เรื่องเครื่องดูดฝุ่นจิ๋วเป่าคีย์บอร์ด ลิงก์สินค้า https://...`
+3. **สั่งแบบซีรีส์ YouTube Shorts หลายซีนต่อเนื่อง:**
+   > `/auto-make-short ทำคลิป YouTube Shorts หลายซีนต่อเนื่อง เรื่องทำไมยางรถยนต์ไร้ลมยังไม่วิ่งเต็มถนน`
+
+---
+
+## ระบบประหยัดเครดิต Google Flow (`10–20 cr/คลิป`)
+
+| โหมด (`credit_profile`) | ใช้เป็นค่าเริ่มต้นกับ | เพดานคลิป Flow | งบเครดิต/ตอน | วิธีทำให้งบต่ำแต่ภาพสวยคม |
+| :--- | :--- | :---: | :---: | :--- |
+| **`eco`** *(แนะนำ)* | คลิปสั้นทั่วไป, TikTok ปักตะกร้า | สูงสุด 2 คลิป | **10–20 cr** | เจน `Veo 3.1 - Lite` (`8s`, `720p`, `count: 1` = `10 cr`) เฉพาะ Hook + Hero → ตัดครึ่งหลังด้วย `flow_slice` (`0 cr`) + ฟุตเทจจริง/อัดจอ (`0 cr`) + เสียง Flow (`0 cr`) |
+| **`balanced`** | คลิปเปิดตัวสินค้าสำคัญ | สูงสุด 3 คลิป | **20–35 cr** | ผสม `Veo 3.1 - Lite 8s` + `Omni 1.2 Flash 5s` สูงสุด 1 ช็อต |
+| **`series`** | YT Shorts หลายซีนต่อเนื่อง | สูงสุด 5 คลิป | **40–75 cr** | ล็อกตัวละครด้วย `flow_character` + คุม `Omni 1.2 Flash` ไม่เกิน `8s` (กันเรต 2 เท่าช่วง `11–15s`) |
+
+- **ตรวจงบก่อนเจนทุกครั้ง:** `credit_guard.py check` จะบล็อกทันทีถ้า `count > 1`, `Omni > 10s`, หรือทะลุเพดานงบ
+- **สมุดบัญชีเครดิต + ประวัติคลิปอัตโนมัติ:** อัปเดต `01_BRANDING_AND_PLAN/CREDIT_LEDGER.md` และ `01_BRANDING_AND_PLAN/EPISODE_LOG.md` แยกตามประเภทคลิปให้อัตโนมัติทุกตอน
+
+---
+
+## คำสั่ง CLI ที่ใช้บ่อย
+
+```bash
+# ตั้งค่า Config / ดูสรุป / ตรวจความพร้อมเครื่อง
+python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio
+python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio --show
+python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-studio --doctor
+
+# เปิดตอนใหม่พร้อมระบุประเภทคลิปและลิงก์สินค้า
 python skills/auto-make-short/scripts/new_episode.py EP01 Smart_Plug --workspace ./my-shorts-studio --format tiktok_affiliate --product-url "https://..."
 
-# รวมเสียงธรรมชาติทีละบรรทัดจาก Google Flow (flow_voice_preview)
-python skills/auto-make-short/scripts/stitch_flow_voices.py ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --speed 1.20
-
-# รันตัดฟุตเทจ -> เรนเดอร์ซับ -> ตัดต่อ MP4 -> อัปเดต EPISODE_LOG.md -> ตรวจ QA Contact Sheet
-python skills/auto-make-short/scripts/run_episode.py ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio --skip-voice
-
-# ตรวจงบเครดิตก่อนสั่งเจน Google Flow (กันเครดิตไหลอัตโนมัติ)
+# เช็กงบเครดิตก่อนสั่งเจน / ดูยอดเครดิตคงเหลือ / เก็บคลิปรีไซเคิล 0 เครดิต
 python skills/auto-make-short/scripts/credit_guard.py check ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio
 python skills/auto-make-short/scripts/credit_guard.py status --workspace ./my-shorts-studio
-
-# เก็บคลิป Flow ที่ใช้ซ้ำได้เข้าคลัง Flow_Library (ใช้ซ้ำตอนหน้า 0 เครดิต)
 python skills/auto-make-short/scripts/credit_guard.py archive-clip ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug/01_raw_footage/shot_01.mp4 desk_stress --workspace ./my-shorts-studio --tags "hook,desk"
 
-# ดูหรืออัปเดตประวัติการผลิตแยกตามประเภทคลิป (EPISODE_LOG.md)
+# รวมเสียงไทยธรรมชาติจาก Google Flow (0 เครดิตวิดีโอ)
+python skills/auto-make-short/scripts/stitch_flow_voices.py ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --speed 1.20
+
+# รันท่อผลิตครบจบ: ดึงฟุตเทจ/flow_slice -> ซับไทย RGBA -> ตัดต่อ MP4 -> อัปเดต EPISODE_LOG -> QA Contact Sheet
+python skills/auto-make-short/scripts/run_episode.py ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio --skip-voice
+
+# ดูประวัติคลิปทั้งหมดแยกตามประเภท
 python skills/auto-make-short/scripts/log_episode.py --workspace ./my-shorts-studio --list
-python skills/auto-make-short/scripts/log_episode.py ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio --status Ready_To_Publish --note "Hook ปัญหาค่าไฟ + เดโมจริง ผ่าน QA"
 ```
 
 ---
@@ -152,15 +215,17 @@ python skills/auto-make-short/scripts/log_episode.py ./my-shorts-studio/03_EPISO
 
 ```text
 Flow-OneshotVDO/
-├── plugin.json                              # Antigravity Plugin manifest
+├── README.md                                # คู่มือตั้ง Config และใช้งานแบบ Step-by-Step
+├── config.example.json                      # ไฟล์ตัวอย่าง Config (คัดลอกและปรับได้ทันที)
+├── plugin.json                              # Antigravity Plugin manifest (v1.2.0)
 ├── assets/logo.svg                          # Square high-contrast plugin logo
-├── rules/AGENTS.md                          # Always-on production quality rules
+├── rules/AGENTS.md                          # กฎคุณภาพ, Intake, และวินัยประหยัดเครดิต
 ├── skills/auto-make-short/
-│   ├── SKILL.md                             # Main 8-stage Auto Factory + Interactive Intake & QA Loop
-│   ├── references/                          # Clip formats, production rules, Fair Use/AI policy, QA checklist, schema
-│   └── scripts/                             # Cross-platform Python + FFmpeg + Chrome RGBA + EPISODE_LOG pipeline
-├── templates/                               # Script template, EPISODE_LOG.md, Content Tracker CSV, offline Studio Dashboard
-├── examples/sample_manifest.json            # Example manifest.json
+│   ├── SKILL.md                             # Runbook ผลิตคลิปอัตโนมัติครบวงจร + QA Loop
+│   ├── references/                          # CLIP_FORMATS, CREDIT_OPTIMIZATION, VIDEO_CREATION_RULES, COPYRIGHT, QA, SCHEMA
+│   └── scripts/                             # setup_config, init_studio, credit_guard, log_episode, fetch_assets, compose_video, qa_check...
+├── templates/                               # EPISODE_LOG.md, Script_HCBR_Template.md, Content_Tracker.csv, studio_dashboard.html
+├── examples/sample_manifest.json            # ตัวอย่าง manifest.json โหมด Eco 10 เครดิต + flow_slice
 └── LICENSE                                  # MIT License
 ```
 

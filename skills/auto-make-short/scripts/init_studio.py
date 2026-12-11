@@ -45,6 +45,7 @@ def main():
     parser = argparse.ArgumentParser(description="Initialize an auto-make-short production workspace")
     parser.add_argument("--workspace", type=Path, default=Path.cwd(), help="Target workspace folder (default: current directory)")
     parser.add_argument("--skip-fonts", action="store_true", help="Skip downloading Google Fonts")
+    parser.add_argument("--interactive", action="store_true", help="Launch interactive config wizard right after initialization")
     args = parser.parse_args()
 
     ws = args.workspace.expanduser().resolve()
@@ -109,8 +110,14 @@ def main():
     subprocess.run([py, str(SCRIPTS_DIR / "synth_audio_pack.py"), "--workspace", str(ws)], check=True)
     subprocess.run([py, str(SCRIPTS_DIR / "generate_safezone_overlay.py"), "--workspace", str(ws)], check=True)
 
+    if args.interactive:
+        subprocess.run([py, str(SCRIPTS_DIR / "setup_config.py"), "--workspace", str(ws)], check=True)
+
     print("-" * 60)
-    print(f"Workspace ready! Next step: python \"{SCRIPTS_DIR / 'new_episode.py'}\" EP01 My_First_Topic --workspace \"{ws}\"")
+    print("Workspace ready! Recommended next steps:")
+    print(f'  1. Configure credit limits & voice : python "{SCRIPTS_DIR / "setup_config.py"}" --workspace "{ws}"')
+    print(f'  2. Verify machine readiness        : python "{SCRIPTS_DIR / "setup_config.py"}" --workspace "{ws}" --doctor')
+    print(f'  3. Create your first episode       : python "{SCRIPTS_DIR / "new_episode.py"}" EP01 My_First_Topic --workspace "{ws}"')
 
 
 if __name__ == "__main__":

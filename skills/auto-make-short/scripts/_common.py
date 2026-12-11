@@ -7,7 +7,11 @@ import json
 import os
 import shutil
 from pathlib import Path
-from PIL import ImageFont
+
+try:
+    from PIL import ImageFont
+except ImportError:
+    ImageFont = None
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 SKILL_DIR = SCRIPTS_DIR.parent
@@ -100,6 +104,8 @@ def find_chrome(cfg: dict | None = None) -> str:
 
 def load_ui_font(size: int):
     """Cross-platform Pillow font loader for Safe Zone guides and QA Contact Sheets."""
+    if ImageFont is None:
+        raise RuntimeError("Pillow is not installed. Run: pip install -r skills/auto-make-short/scripts/requirements.txt")
     candidates = [
         r"C:\Windows\Fonts\segoeuib.ttf",
         r"C:\Windows\Fonts\segoeui.ttf",

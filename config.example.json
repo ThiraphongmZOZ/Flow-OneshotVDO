@@ -1,0 +1,109 @@
+{
+  "voice": {
+    "engine": "flow-or-gemini",
+    "flow_character": "TechHost_TH",
+    "flow_voice": "voices/achird",
+    "flow_voice_performance": "Young energetic Thai male tech YouTuber, natural fluent central Thai accent, conversational, lively upbeat pacing, engaging storytelling inflection, crisp articulation, not robotic",
+    "gemini_api_key": "",
+    "gemini_model": "gemini-2.5-flash-preview-tts",
+    "gemini_voice": "Puck",
+    "gemini_style_prompt": "พูดภาษาไทยสไตล์ครีเอเตอร์สายเทครุ่นใหม่ พูดเป็นธรรมชาติ กระฉับกระเฉง มีอารมณ์ตื่นเต้นชวนติดตามตอนเปิดคลิปและหักมุม ไม่แข็งเหมือนหุ่นยนต์ เว้นจังหวะหายใจสั้นๆ ระหว่างบรรทัด",
+    "fallback_edge_voice": "th-TH-NiwatNeural",
+    "female_edge_voice": "th-TH-PremwadeeNeural",
+    "edge_rate": "+10%",
+    "align_speed": 1.04,
+    "flow_stitch_speed": 1.20,
+    "gap_sec": 0.11,
+    "target_lufs": -14
+  },
+  "video": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "crf": 18,
+    "preset": "medium",
+    "audio_bitrate": "192k"
+  },
+  "audio_mix": {
+    "bgm_volume_db": -24.0,
+    "sfx_volume_db": -14.0,
+    "flow_ambient_volume_db": -18.0,
+    "default_bgm": "04_SHARED_ASSETS/BGM/tech_pulse_default.wav"
+  },
+  "flow_mcp": {
+    "enabled": true,
+    "default_model": "Veo 3.1 - Lite",
+    "series_model": "Omni 1.2 Flash",
+    "default_count": 1,
+    "default_resolution": "720p",
+    "default_duration_lite": "8s",
+    "default_duration_omni": "5s",
+    "approval_gate_before_generate": true,
+    "thai_voice_test_first_shot": true
+  },
+  "credit_budget": {
+    "enabled": true,
+    "plan_tier": "standard",
+    "default_profile": "eco",
+    "daily_credit_limit": 50,
+    "monthly_credit_limit": 1000,
+    "enforce_count_one": true,
+    "block_omni_over_10s": true,
+    "profiles": {
+      "eco": {
+        "label": "ประหยัดสุด (Eco — 10-20 cr/คลิป)",
+        "max_ai_video_shots": 2,
+        "max_credits_per_episode": 25,
+        "max_retries_per_episode": 1,
+        "allowed_models": ["Veo 3.1 - Lite", "Omni 1.2 Flash"],
+        "preferred_model": "Veo 3.1 - Lite"
+      },
+      "balanced": {
+        "label": "สมดุลคุณภาพ-งบ (Balanced — 20-35 cr/คลิป)",
+        "max_ai_video_shots": 3,
+        "max_credits_per_episode": 45,
+        "max_retries_per_episode": 2,
+        "allowed_models": ["Veo 3.1 - Lite", "Omni 1.2 Flash"],
+        "preferred_model": "Veo 3.1 - Lite"
+      },
+      "series": {
+        "label": "ซีรีส์หลายซีนต่อเนื่อง (Series — 40-75 cr/คลิป)",
+        "max_ai_video_shots": 5,
+        "max_credits_per_episode": 80,
+        "max_retries_per_episode": 2,
+        "allowed_models": ["Veo 3.1 - Lite", "Omni 1.2 Flash"],
+        "preferred_model": "Omni 1.2 Flash"
+      }
+    },
+    "model_costs": {
+      "veo_3_1_lite_flat": { "standard": 10, "ultra": 5 },
+      "omni_1_2_flash_per_sec_720p": 3,
+      "omni_1_2_flash_per_sec_360p": 1,
+      "omni_1_2_flash_over_10s_multiplier": 2,
+      "fallback_unknown_video_flat": 25
+    }
+  },
+  "visual_sources": {
+    "mode": "video_first_100pct",
+    "allow_static_images": false,
+    "pexels_api_key": "",
+    "pixabay_api_key": "",
+    "chrome_candidates": []
+  },
+  "branding": {
+    "subtitle_font_file": "04_SHARED_ASSETS/Brand_Kit/fonts/Kanit-ExtraBold.ttf",
+    "hook_font_file": "04_SHARED_ASSETS/Brand_Kit/fonts/Kanit-ExtraBold.ttf",
+    "accent_yellow": "#FFE600",
+    "accent_cyan": "#00E5FF",
+    "cue_red": "#FF2D2D",
+    "channel_watermark": ""
+  },
+  "qa_loop": {
+    "max_iterations": 3,
+    "min_duration_sec": 20.0,
+    "max_duration_sec": 50.0,
+    "max_single_shot_sec": 6.3,
+    "require_all_video_shots": true,
+    "contact_sheet_frames": 6
+  }
+}
