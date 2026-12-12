@@ -56,11 +56,7 @@ def read_session_meta(sdir: Path) -> dict:
 
 def is_session_ready(sdir: Path) -> bool:
     meta = read_session_meta(sdir)
-    if meta.get("verified"):
-        return True
-    # Also recognize populated Chrome profile if user signed in & closed manually
-    default_prof = sdir / "Default"
-    return default_prof.is_dir() and ((default_prof / "Cookies").exists() or (default_prof / "Network" / "Cookies").exists())
+    return bool(meta.get("verified"))
 
 
 def launch_real_chrome(chrome_exe: str, profile_dir: Path, url: str, port: int) -> subprocess.Popen:
