@@ -28,11 +28,12 @@ Reference standards enforced by `auto-make-short` for high-retention vertical vi
 | **H — Hook** | `00:00–00:04` | Open curiosity / pattern interrupt | **Zero greetings** (no "Hello", "สวัสดีครับ", "วันนี้จะมา..."). Start on the hook at `0.0s`. |
 | **C — Context** | `00:04–00:14` | Establish relatable pain or setup | Tight 2–3 sentences, max ~10 seconds. |
 | **B — But** | `00:14–00:18` | Twist or breakthrough reveal | Clear pivot ("แต่จริงๆ แล้ว...", "But in reality..."). |
-| **R — Reveal** | `00:18–00:40` | Mechanism, payoff & closing CTA | Visual demonstration + subtle Save/Comment prompt or loopable ending. |
+| **R — Reveal** | `00:18–00:40` | Mechanism, payoff & closing CTA | Visual demonstration + **Do NOT say the channel name** — end simply with a quick **Follow/Subscribe prompt (`กดติดตาม`) + 1 thought-provoking question** for viewers to comment. |
 
-**Line formatting for `voiceover_script.txt`:**
+- **Line formatting for `voiceover_script.txt`:**
 - Write **1 subtitle beat per line** (**30–65 characters**, hard max 120 characters for `flow_voice_preview`).
 - Use natural spoken language; avoid stiff written prose.
+- **No Channel Name in Outro:** Never name the channel in the final line or closing badge — close concisely with a **Follow/Subscribe cue + 1 open question** that sparks viewer curiosity and comments.
 
 ---
 

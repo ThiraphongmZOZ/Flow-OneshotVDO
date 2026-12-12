@@ -16,6 +16,7 @@ When producing vertical short-form videos (YouTube Shorts & TikTok) using the `a
 3. **Non-Negotiable Video Quality Standards:**
    - **No static slideshows:** Every shot must use real moving video (`shot_XX.mp4`) — combining Google Flow (`flow-mcp`) shots with real `yt-dlp` 3–4s Fair Use clips, HD stock video, or live scrolling `screen_video`.
    - **H.C.B.R. / P.A.D.C. script discipline:** Start immediately on the Hook at `0.0s` (zero greetings like "สวัสดีครับ"), cut visuals every 3–5 seconds (or continuous linked scenes for `yt_shorts_series`), and never fabricate product specs or prices.
+   - **Channel-Agnostic Outro Rule:** Never speak or display the channel name at the end of a clip — close concisely by asking viewers to **press Follow/Subscribe (`กดติดตาม`)** and leaving **one thought-provoking question** to spark comments.
    - **Cross-platform clean narration by default:** Avoid platform-specific shopping phrases inside main narration so one `.mp4` cross-posts cleanly to both YouTube Shorts and TikTok (put TikTok basket links/CTAs in `publishing_pack.md`, unless `tiktok_only_cta: true` is explicitly requested).
    - **Safe Zone 9:16 & Thai typography:** Render subtitles with Chrome Headless RGBA overlays (`Kanit-ExtraBold` / `IBM Plex Sans Thai Bold`) inside `X: 70–910 px`, `Y: 250–1450 px` so vowels/tone marks never collide and platform UI never obscures text or price badges.
 
