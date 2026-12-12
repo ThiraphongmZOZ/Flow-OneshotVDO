@@ -78,7 +78,16 @@ def synthesize_gemini_tts_api(script_path: Path, cfg: dict, voice_override: str 
     }
 
     print(f"Calling Gemini Native TTS ({model}, voice={voice_name})...")
-    resp = requests.post(url, json=payload, timeout=90)
+    resp = None
+    for attempt in range(2):
+        try:
+            resp = requests.post(url, json=payload, timeout=180)
+            break
+        except requests.exceptions.Timeout:
+            if attempt == 0:
+                print("  [RETRY] Gemini TTS timed out; retrying once...")
+                continue
+            raise
     if resp.status_code != 200:
         raise RuntimeError(f"Gemini TTS API error ({resp.status_code}): {resp.text[:500]}")
 
