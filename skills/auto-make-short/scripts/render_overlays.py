@@ -22,7 +22,7 @@ def apply_highlights(text: str, words: list[str], color_hex: str) -> str:
     for w in sorted(set(w for w in words if w), key=len, reverse=True):
         ew = html.escape(w)
         escaped = escaped.replace(ew, f'<span class="hl" style="color:{color_hex}">{ew}</span>')
-    return escaped
+    return escaped.replace("\n", "<br/>")
 
 
 def build_cue_svg(shot: dict, cue_red: str) -> str:

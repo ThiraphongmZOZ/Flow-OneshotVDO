@@ -171,7 +171,7 @@ def main():
     parser.add_argument("--import-audio", type=Path, default=None, help="Import WAV/MP3 from Google AI Studio or mic")
     parser.add_argument("--voice", default=None, help="Voice name override")
     parser.add_argument("--rate", default="+10%", help="edge-tts rate")
-    parser.add_argument("--speed", type=float, default=None, help="Speed multiplier for imported/Gemini audio (default from config.json align_speed=1.18)")
+    parser.add_argument("--speed", type=float, default=None, help="Speed multiplier for imported/Gemini audio (default from config.json align_speed=1.20)")
     parser.add_argument("--gap", type=float, default=0.11, help="Inter-line gap (seconds)")
     parser.add_argument("--keep-silence", action="store_true", help="Do not trim silence (edge-tts)")
     args = parser.parse_args()
@@ -180,7 +180,7 @@ def main():
     ep_dir = script_path.parent
     ws = resolve_workspace(args.workspace, hint_path=ep_dir)
     cfg = load_config(ws)
-    speed_val = args.speed if args.speed is not None else float(cfg.get("voice", {}).get("align_speed", 1.18))
+    speed_val = args.speed if args.speed is not None else float(cfg.get("voice", {}).get("align_speed", 1.20))
 
     if args.import_audio:
         align_and_export(ep_dir, args.import_audio.resolve(), gap_sec=args.gap, speed=speed_val, source_label="imported-wav")

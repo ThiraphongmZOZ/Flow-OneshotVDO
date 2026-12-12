@@ -1,15 +1,17 @@
 """
-Trim silence, loudness-normalize (-14 LUFS), and align a single-track voiceover file
-(e.g., from Google AI Studio Gemini TTS or human microphone) against voiceover_script.txt
+Loudness-normalize (-14 LUFS) and align a single-track natural voiceover file
+(e.g., from Gemini 2.5 Flash TTS, Google AI Studio, or human microphone) against voiceover_script.txt
 using global Dynamic Programming (weighting real inter-line pause lengths + spoken character ratios)
 to produce voiceover.mp3, subtitles.srt, and timings.json.
 
+By default uses UNBROKEN CONTINUOUS AUDIO MODE (zero mid-track chopping or aggressive silenceremove)
+so Thai final consonants, breath tails, and intonation flow 100% smoothly across every scene cut.
+
 Usage:
-    python align_voice_audio.py ./03_EPISODES/EP01_Topic ./raw_voice.wav --speed 1.18
+    python align_voice_audio.py ./03_EPISODES/EP01_Topic ./raw_voice.wav --speed 1.20
 """
 import argparse
 import json
-import math
 import re
 import shutil
 import subprocess
@@ -48,7 +50,7 @@ def format_srt_time(seconds: float) -> str:
 def detect_speech_chunks(
     wav_path: Path, total_dur: float, noise_db: str = "-34dB", min_silence: float = 0.14
 ) -> tuple[list[tuple[float, float]], list[float]]:
-    """Return (speech_chunks, gap_after_each_chunk) so DP prefers cutting at long sentence pauses."""
+    """Return (speech_chunks, gap_after_each_chunk) so DP prefers cutting visuals at real sentence pauses."""
     res = subprocess.run(
         [
             "ffmpeg", "-hide_banner", "-i", str(wav_path),
@@ -69,7 +71,6 @@ def detect_speech_chunks(
             chunks.append((cursor, s))
             gaps_after.append(max(0.0, e - s))
         elif chunks:
-            # Tiny speech blip between two silences: extend previous silence gap
             gaps_after[-1] += max(0.0, e - cursor)
         cursor = max(cursor, e)
     if total_dur - cursor >= 0.12:
@@ -88,22 +89,19 @@ def spoken_weight(text: str) -> float:
 def map_lines_to_chunks(
     lines: list[str], chunk_durs: list[tuple[float, float]], gaps_after: list[float] | None = None
 ) -> list[tuple[float, float, str]]:
-    """Globally optimal DP mapping of N script lines onto M speech chunks.
-    Balances proportional spoken duration while strongly rewarding real inter-line silence gaps."""
+    """Globally optimal DP mapping of N script lines onto M speech chunks."""
     n_lines, n_chunks = len(lines), len(chunk_durs)
     gaps = gaps_after if (gaps_after and len(gaps_after) == n_chunks) else [0.0] * n_chunks
     weights = [spoken_weight(l) for l in lines]
     total_w = sum(weights)
 
     if n_chunks >= n_lines:
-        # Prefix speech time (excluding long inter-chunk silences so pauses don't skew speech duration)
         speech_prefix = [0.0]
         for s, e in chunk_durs:
             speech_prefix.append(speech_prefix[-1] + max(0.05, e - s))
         total_speech = max(0.5, speech_prefix[-1])
         expected = [total_speech * (w / total_w) for w in weights]
 
-        # DP[i][j] = min cost to assign lines[0..i-1] to chunks[0..j-1]
         INF = 1e18
         dp = [[INF] * (n_chunks + 1) for _ in range(n_lines + 1)]
         parent = [[-1] * (n_chunks + 1) for _ in range(n_lines + 1)]
@@ -114,18 +112,14 @@ def map_lines_to_chunks(
             min_j = i
             max_j = n_chunks - (n_lines - i)
             for j in range(min_j, max_j + 1):
-                # Reward real inter-line pause after chunk j-1 (except final line)
                 pause_bonus = 0.0 if i == n_lines else min(gaps[j - 1], 0.70) * 1.15
-                min_k = i - 1
-                max_k = j - 1
                 best_cost = INF
                 best_k = -1
-                for k in range(min_k, max_k + 1):
+                for k in range(i - 1, j):
                     if dp[i - 1][k] >= INF * 0.5:
                         continue
                     seg_speech = speech_prefix[j] - speech_prefix[k]
                     seg_span = chunk_durs[j - 1][1] - chunk_durs[k][0]
-                    # Penalize ratio mismatch strongly & penalize spanning huge internal gaps
                     ratio_err = ((seg_speech - exp_d) / exp_d) ** 2
                     span_err = 0.35 * ((seg_span - exp_d) / exp_d) ** 2
                     cost = dp[i - 1][k] + ratio_err + span_err - pause_bonus
@@ -135,7 +129,6 @@ def map_lines_to_chunks(
                 dp[i][j] = best_cost
                 parent[i][j] = best_k
 
-        # Backtrack optimal cut boundaries
         cuts = [n_chunks]
         cur_j = n_chunks
         for i in range(n_lines, 0, -1):
@@ -147,7 +140,6 @@ def map_lines_to_chunks(
             for i in range(n_lines)
         ]
 
-    # Fallback when fewer chunks than lines: proportional split
     total_start, total_end = chunk_durs[0][0], chunk_durs[-1][1]
     span = max(0.5, total_end - total_start)
     result, cur = [], total_start
@@ -162,9 +154,13 @@ def align_and_export(
     episode_dir: Path,
     raw_audio_path: Path,
     gap_sec: float = 0.11,
-    speed: float = 1.18,
+    speed: float = 1.20,
     source_label: str = "imported-natural-voice",
+    continuous: bool = True,
 ) -> tuple[Path, Path, Path, float]:
+    """Export broadcast-smooth voiceover.mp3 + subtitles.srt + timings.json.
+    When continuous=True (default), keeps the entire voice track 100% unbroken with zero mid-track chops,
+    aligning visual/subtitle cuts strictly to the midpoint of each natural inter-sentence silence gap."""
     script_path = episode_dir / "voiceover_script.txt"
     lines = [
         ln.strip()
@@ -188,75 +184,91 @@ def align_and_export(
             chunks, gaps_after = detect_speech_chunks(norm_wav, raw_dur, noise_db="-30dB", min_silence=0.10)
         mapped = map_lines_to_chunks(lines, chunks, gaps_after)
 
-        gap_wav = tmp / "gap.wav"
-        if gap_sec > 0:
-            run_ffmpeg(["-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", f"{gap_sec:.3f}", "-c:a", "pcm_s16le", str(gap_wav)])
-
-        processed_wavs: list[Path] = []
-        timings: list[dict] = []
-        cursor = 0.0
-        for idx, (s, e, text) in enumerate(mapped, start=1):
-            seg_wav = tmp / f"seg_{idx:02d}.wav"
-            pad_s = max(0.0, s - 0.04)
-            pad_e = min(raw_dur, e + 0.06)
-            af = [
-                f"atempo={speed:.3f}" if abs(speed - 1.0) > 0.005 else "anull",
-                "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-40dB",
-                "areverse",
-                "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-40dB",
-                "areverse",
-            ]
-            run_ffmpeg(["-ss", f"{pad_s:.4f}", "-to", f"{pad_e:.4f}", "-i", str(norm_wav), "-af", ",".join(af), "-ar", "44100", "-ac", "1", "-c:a", "pcm_s16le", str(seg_wav)])
-            dur = get_duration(seg_wav)
-            if dur < 0.25:
-                run_ffmpeg(["-ss", f"{pad_s:.4f}", "-to", f"{pad_e:.4f}", "-i", str(norm_wav), "-ar", "44100", "-ac", "1", "-c:a", "pcm_s16le", str(seg_wav)])
-                dur = get_duration(seg_wav)
-
-            processed_wavs.append(seg_wav)
-            start_t = cursor
-            end_t = cursor + dur
-            is_last = idx == len(mapped)
-            clip_end = end_t if is_last else end_t + gap_sec
-            timings.append({
-                "index": idx, "start": round(start_t, 4), "end": round(end_t, 4), "duration": round(dur, 4),
-                "clip_start": round(start_t, 4), "clip_end": round(clip_end, 4), "clip_duration": round(clip_end - start_t, 4), "text": text,
-            })
-            cursor = end_t
-            if gap_sec > 0 and not is_last:
-                processed_wavs.append(gap_wav)
-                cursor += gap_sec
-
-        concat_list = tmp / "concat.txt"
-        concat_list.write_text("\n".join(f"file '{p.as_posix()}'" for p in processed_wavs), encoding="utf-8")
-        merged_wav = tmp / "merged.wav"
-        run_ffmpeg(["-f", "concat", "-safe", "0", "-i", str(concat_list), "-c:a", "pcm_s16le", str(merged_wav)])
-
         out_mp3 = out_dir / "voiceover.mp3"
-        run_ffmpeg(["-i", str(merged_wav), "-af", "loudnorm=I=-14:TP=-1.5:LRA=9", "-c:a", "libmp3lame", "-b:a", "192k", str(out_mp3)])
-
         out_srt = out_dir / "subtitles.srt"
-        out_srt.write_text("\n".join(f"{it['index']}\n{format_srt_time(it['start'])} --> {format_srt_time(it['end'])}\n{it['text']}\n" for it in timings), encoding="utf-8")
+        out_json = out_dir / "timings.json"
+
+        # Continuous unbroken audio mode (ZERO clipped endings or splice clicks!)
+        trim_start = max(0.0, mapped[0][0] - 0.06)
+        trim_end = min(raw_dur, mapped[-1][1] + 0.18)
+        trimmed_span = max(0.5, trim_end - trim_start)
+
+        af_chain = []
+        if abs(speed - 1.0) > 0.005:
+            af_chain.append(f"atempo={speed:.4f}")
+        af_chain.extend([
+            "afade=t=in:st=0:d=0.015",
+            f"afade=t=out:st={max(0.0, (trimmed_span / speed) - 0.04):.4f}:d=0.04",
+            "loudnorm=I=-14:TP=-1.5:LRA=9",
+        ])
+
+        run_ffmpeg([
+            "-ss", f"{trim_start:.4f}",
+            "-to", f"{trim_end:.4f}",
+            "-i", str(norm_wav),
+            "-af", ",".join(af_chain),
+            "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "192k",
+            str(out_mp3),
+        ])
 
         final_dur = get_duration(out_mp3)
-        if timings and final_dur > timings[-1]["clip_start"]:
-            timings[-1]["clip_end"] = round(final_dur, 4)
-            timings[-1]["clip_duration"] = round(final_dur - timings[-1]["clip_start"], 4)
+        scale = final_dur / trimmed_span
 
-        out_json = out_dir / "timings.json"
-        out_json.write_text(
-            json.dumps({"total_duration": round(final_dur, 4), "voice": source_label, "rate": f"{speed:.2f}x", "gap_sec": gap_sec, "line_count": len(timings), "lines": timings}, ensure_ascii=False, indent=2),
+        # Place visual/subtitle boundaries strictly at the exact midpoint of each natural pause gap
+        boundaries = [0.0]
+        for i in range(len(mapped) - 1):
+            mid_raw = 0.5 * (mapped[i][1] + mapped[i + 1][0])
+            boundaries.append(max(boundaries[-1] + 0.3, min(final_dur - 0.3, (mid_raw - trim_start) * scale)))
+        boundaries.append(final_dur)
+
+        timings: list[dict] = []
+        for idx, ((s_raw, e_raw, text)) in enumerate(mapped, start=1):
+            c_start = round(boundaries[idx - 1], 4)
+            c_end = round(boundaries[idx], 4)
+            # Keep subtitle active smoothly across the spoken span inside [c_start, c_end]
+            s_t = round(max(c_start, min(c_end - 0.1, (s_raw - trim_start) * scale)), 4)
+            e_t = round(max(s_t + 0.1, min(c_end, (e_raw - trim_start) * scale + 0.08)), 4)
+            timings.append({
+                "index": idx,
+                "start": s_t,
+                "end": e_t,
+                "duration": round(e_t - s_t, 4),
+                "clip_start": c_start,
+                "clip_end": c_end,
+                "clip_duration": round(c_end - c_start, 4),
+                "text": text,
+            })
+
+        out_srt.write_text(
+            "\n".join(f"{it['index']}\n{format_srt_time(it['start'])} --> {format_srt_time(it['end'])}\n{it['text']}\n" for it in timings),
             encoding="utf-8",
         )
-        print(f"Aligned natural voiceover ({final_dur:.2f}s) -> {out_mp3}")
+        out_json.write_text(
+            json.dumps(
+                {
+                    "total_duration": round(final_dur, 4),
+                    "voice": source_label,
+                    "mode": "continuous_unbroken",
+                    "rate": f"{speed:.2f}x",
+                    "gap_sec": gap_sec,
+                    "line_count": len(timings),
+                    "lines": timings,
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        print(f"Aligned continuous natural voiceover ({final_dur:.2f}s, 0 chops) -> {out_mp3}")
         return out_mp3, out_srt, out_json, final_dur
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Align natural voiceover WAV/MP3 to voiceover_script.txt")
+    parser = argparse.ArgumentParser(description="Align natural voiceover WAV/MP3 continuously to voiceover_script.txt")
     parser.add_argument("episode_dir", type=Path, help="Episode directory")
     parser.add_argument("audio_file", type=Path, help="Raw natural voiceover WAV/MP3")
-    parser.add_argument("--speed", type=float, default=1.18, help="Speed multiplier (default 1.18x for crisp Shorts pacing)")
-    parser.add_argument("--gap", type=float, default=0.11, help="Inter-line pause (seconds)")
+    parser.add_argument("--speed", type=float, default=1.20, help="Speed multiplier (default 1.20x for crisp smooth Shorts pacing)")
+    parser.add_argument("--gap", type=float, default=0.11, help="Metadata gap hint (unused in continuous mode)")
     args = parser.parse_args()
     align_and_export(args.episode_dir.resolve(), args.audio_file.resolve(), gap_sec=args.gap, speed=args.speed)
 
