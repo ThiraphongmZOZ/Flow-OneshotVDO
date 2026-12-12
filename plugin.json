@@ -1,8 +1,8 @@
 {
   "name": "auto-make-short",
   "displayName": "Auto Make Short",
-  "version": "1.5.0",
-  "description": "End-to-end automated vertical video studio (YouTube Shorts & TikTok) with interactive clip-format & multi-channel intake, Google Flow Credit Guard (10-20 cr/video via Veo 3.1 Lite 8s + 0-credit flow_slice & Flow_Library), natural Gemini/Flow Thai Voice, Thai-safe Chrome RGBA subtitles, 3-round QA loop, continuous EPISODE_LOG.md & CREDIT_LEDGER.md, and Persistent-Session Multi-Channel YouTube Shorts Auto-Upload (real Chrome login per channel + Channel Identity Lock + Data API v3 support).",
+  "version": "1.6.0",
+  "description": "End-to-end automated vertical video studio (YouTube Shorts & dedicated <=15s One-Shot TikTok Basket) with interactive clip-format & multi-channel intake, Google Flow Credit Guard (0-20 cr/video + native Thai Flow speech), unbroken continuous Gemini TTS audio, responsive full-9:16 Thai RGBA overlays, auto high-CTR 9:16 thumbnails, 3-round visual QA loop, continuous EPISODE_LOG.md & CREDIT_LEDGER.md, and multi-channel YouTube Shorts Auto-Upload.",
   "author": {
     "name": "ThiraphongmZOZ",
     "url": "https://github.com/ThiraphongmZOZ"
@@ -14,8 +14,8 @@
   },
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "/auto-make-short ปลั๊กไฟอัจฉริยะวัดค่าไฟเรียลไทม์",
-    "/auto-make-short ทำคลิป TikTok ปักตะกร้า โหมด Eco เรื่องเครื่องดูดฝุ่นจิ๋วเป่าคีย์บอร์ด",
-    "/auto-make-short ทำคลิปสุขภาพเรื่อง TDEE ลงช่อง health พร้อมอัปขึ้น YouTube Shorts"
+    "/auto-make-short ทำไมเสียงถ่ายรูปมือถือถึงเลียนแบบเสียงกล้องสมัยก่อน?",
+    "/auto-make-short ทำคลิป TikTok ปักตะกร้า One-Shot 8 วิ ลิงก์สินค้า https://shop.tiktok.com/...",
+    "/auto-make-short ทำคลิปสั้นโหมด 0 เครดิต เรื่องฝุ่น PM2.5 ลงช่อง easy พร้อมอัปขึ้น YouTube Shorts"
   ]
 }

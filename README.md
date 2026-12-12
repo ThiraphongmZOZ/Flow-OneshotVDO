@@ -183,17 +183,44 @@ python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-st
 
 ---
 
-## วิธีสั่งผลิตคลิปแบบ One-Shot (Interactive Intake + Credit Guard)
+## วิธีใช้งานสกิล (`auto-make-short`) แบบ One-Shot ครบทุกโหมด
 
-เปิด Workspace ของคุณ (`./my-shorts-studio`) ใน Antigravity หรือ AI Agent แล้วสั่งได้เลย:
+เมื่อติดตั้งสกิล/ปลั๊กอินและตั้งค่า `config.json` เสร็จแล้ว เปิด Workspace (`./my-shorts-studio`) ใน Antigravity, Claude Code, Cursor หรือ AI Agent ที่รองรับ Agent Skills แล้วสั่งงานด้วยภาษาไทยธรรมชาติหรือ `/auto-make-short` ได้ทันที:
 
-1. **สั่งแบบโยนแค่หัวข้อ (Agent จะถามเลือกประเภทคลิปให้ก่อนเริ่ม):**
-   > `/auto-make-short ปลั๊กไฟอัจฉริยะวัดค่าไฟเรียลไทม์`
-   - ระบบจะถามให้เลือก: **(1) คลิปสั้นทั่วไป**, **(2) YouTube Shorts หลายซีนต่อเนื่อง**, **(3) TikTok ปักตะกร้า** *(หากเลือกข้อนี้และยังไม่ได้แนบลิงก์ ระบบจะขอลิงก์สินค้าก่อนเขียนสคริปต์)*, หรือ **(4) กำหนดเอง**
-2. **สั่งตรงแบบระบุประเภท + ลิงก์ (ข้ามคำถาม เริ่มทำทันที):**
-   > `/auto-make-short ทำคลิป TikTok ปักตะกร้า โหมด Eco เรื่องเครื่องดูดฝุ่นจิ๋วเป่าคีย์บอร์ด ลิงก์สินค้า https://...`
-3. **สั่งแบบซีรีส์ YouTube Shorts หลายซีนต่อเนื่อง:**
-   > `/auto-make-short ทำคลิป YouTube Shorts หลายซีนต่อเนื่อง เรื่องทำไมยางรถยนต์ไร้ลมยังไม่วิ่งเต็มถนน`
+### 1. โยนแค่ "หัวข้อ" — ระบบจะถามรูปแบบ + โหมดเครดิต + ช่องปลายทางให้อัตโนมัติ (Interactive Intake)
+> `/auto-make-short ทำไมเสียงถ่ายรูปมือถือถึงเลียนแบบเสียงกล้องสมัยก่อน?`
+
+ระบบจะถามยืนยันสั้นๆ ก่อนเริ่มผลิตจริงทุกครั้ง:
+1. **เลือกรูปแบบคลิป:** คลิปสั้นทั่วไป (`short_standard`) / YouTube Shorts หลายซีนต่อเนื่อง (`yt_shorts_series`) / **TikTok ปักตะกร้า One-Shot `<= 15 วิ` (`tiktok_affiliate`)** / กำหนดเอง (`custom`)
+2. **เลือกโหมดเครดิต Google Flow:** **`0 เครดิต (Zero-Flow)`** (ฟุตเทจจริง 4K + อัดหน้าจอเว็บ ไม่ติดป้าย AI) / **`Eco (10–20 cr)`** / **`Balanced (30 cr)`** / **`Series (50 cr)`**
+3. **เลือกช่อง YouTube ปลายทาง (Multi-Channel):** แสดงรายการทุกช่องที่ตั้งไว้ใน `config.json` พร้อมล็อก `channel_id` กันลงผิดช่อง 100%
+
+---
+
+### 2. ตัวอย่างคำสั่งใช้งานจริง (ก๊อปไปดัดแปลงใช้ได้ทันที)
+
+- **YouTube Shorts ความรู้/กระแส — โหมด `0 เครดิต` (ไม่เสียเครดิต Flow + ไม่ติดป้าย AI):**
+  > `/auto-make-short ทำคลิปสั้น YouTube Shorts โหมด 0 เครดิต เรื่อง "วิกฤตฝุ่นอ้วน PM2.5 ทำไมหน้าหนาวหนักสุด + 3 วิธีกันฝุ่นง่ายๆ" ลงช่อง easy`
+- **YouTube Shorts ผสม AI วิดีโอ — โหมด `Eco (20 cr)` หรือ `Series (50 cr)`:**
+  > `/auto-make-short ทำคลิป YouTube Shorts โหมด Eco เรื่อง "แมวไม่รับรู้รสหวาน ความลับลิ้นน้องเหมียว" ลงช่อง health`
+- **TikTok ปักตะกร้า One-Shot (`<= 15 วิ` — แยกโฟลว์เฉพาะ!):**
+  > `/auto-make-short ทำคลิป TikTok ปักตะกร้า One-Shot 8 วิ (ใส่บทพูดไทยใน Google Flow ตรงๆ 10 cr) ลิงก์สินค้า https://shop.tiktok.com/...`
+  - ระบบจะสลับไปใช้โฟลว์ **TikTok ปักตะกร้า** โดยอัตโนมัติ: คุมความยาว **ไม่เกิน 15 วินาที (`8–15s`)**, เติมเอฟเฟกต์เสียงสนุก (`boing`, `sparkle`, `cash_register`, `pop_double`, `swoosh_snap`) + BGM คึกคัก (`tiktok_upbeat_fun.wav`), และบันทึกไฟล์แยกโฟลเดอร์ไว้ที่ **`05_EXPORTS_READY/TikTok_Basket/`**
+- **สั่งอัปโหลดลง YouTube Shorts พร้อมกรอกชื่อ/คำอธิบาย/แท็ก/AI Disclosure:**
+  > `พร้อมอัปโหลดลงช่อง health` *(หรือรัน `upload_youtube.py upload ... --channel health`)*
+
+---
+
+### 3. ฟีเจอร์หลักที่ทำงานให้อัตโนมัติทุกตอน
+
+| ฟีเจอร์ | รายละเอียด |
+| :--- | :--- |
+| **เสียงพากย์ไทยต่อเนื่องไร้รอยตัด (`0 chops`)** | `align_voice_audio.py` ใช้ **Unbroken Continuous Audio Mode (`1.20x`)** + Adaptive Silence Fallback (`-34dB → -28dB`) เก็บเสียงยาวต่อเนื่อง 1 แทร็ก วางจุดตัดภาพกึ่งกลางช่วงหายใจจริง หางเสียงภาษาไทยไม่ขาดตอนเปลี่ยนซีน |
+| **Responsive Full-9:16 Overlays** | `render_overlays.py` จัดซับ กล่อง Hook และป้าย Badge กึ่งกลางสมมาตร (`50%`) เต็มจอ 9:16 พร้อมเงาไล่ระดับเนียนจรดขอบล่างไร้เส้นตัด, Progress Bar ชิดขอบบน และแก้บั๊กขอบ 16px ของ Chrome Headless บน Windows |
+| **สร้างภาพปก 9:16 อัตโนมัติ (`0 cr`)** | `render_thumbnail.py` ดึงเฟรมตัวเอกที่คมชัดที่สุดมาทำภาพปก `1080×1920` JPEG (`< 2 MB`) หัวข้อใหญ่ชัดเจนไม่รก พร้อมอัปโหลดขึ้น YouTube Studio Desktop, YouTube API v3 (`thumbnails.set`), TikTok และ Reels |
+| **แยกโฟลว์ TikTok ปักตะกร้า (`<= 15 วิ`)** | แยกกฎ QA (`6.5–16.5s`), ชุด SFX สนุก + BGM คึกคัก, รองรับใส่บทพูดไทยตรงๆ ใน Google Flow (`Veo 3.1 - Lite 8s` = **`10 cr/คลิป`**) และโฟลเดอร์ส่งออก `05_EXPORTS_READY/TikTok_Basket/` ออกจาก YouTube Shorts ชัดเจน |
+| **กฎปิดท้ายไม่เอ่ยชื่อช่อง (Channel-Agnostic)** | ปิดท้ายคลิปกระชับด้วยการชวน **กดติดตาม + ทิ้งคำถามชวนคิด 1 ข้อ** โดยไม่เอ่ยชื่อช่องในเสียง/ซับ เพื่อให้คลิปกระชับและลงข้ามช่องหรือข้ามแพลตฟอร์มได้ทันที |
+| **Visual QA Loop + บันทึกประวัติอัตโนมัติ** | ตรวจสเปก + สร้าง `qa_contact_sheet.png` 6 เฟรม + ตรวจลายน้ำทุกตอน แล้วอัปเดต `EPISODE_LOG.md`, `CREDIT_LEDGER.md` และ `Content_Tracker.csv` อัตโนมัติ |
 
 ---
 
@@ -229,8 +256,15 @@ python skills/auto-make-short/scripts/credit_guard.py archive-clip ./my-shorts-s
 # รวมเสียงไทยธรรมชาติจาก Google Flow (0 เครดิตวิดีโอ)
 python skills/auto-make-short/scripts/stitch_flow_voices.py ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --speed 1.20
 
-# รันท่อผลิตครบจบ: ดึงฟุตเทจ/flow_slice -> ซับไทย RGBA -> ตัดต่อ MP4 -> อัปเดต EPISODE_LOG -> QA Contact Sheet
+# รันท่อผลิตครบจบ: ดึงฟุตเทจ/flow_slice -> ซับไทย RGBA 9:16 -> ตัดต่อ MP4 -> เจนภาพปก 9:16 -> อัปเดต EPISODE_LOG -> QA Contact Sheet
 python skills/auto-make-short/scripts/run_episode.py ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio --skip-voice
+
+# เรนเดอร์เฉพาะภาพปก 9:16 (< 2 MB JPEG) หรือปรับเสียงต่อเนื่องไร้รอยตัดใหม่ (0 เครดิต)
+python skills/auto-make-short/scripts/render_thumbnail.py ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug --workspace ./my-shorts-studio
+python skills/auto-make-short/scripts/align_voice_audio.py ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug ./my-shorts-studio/03_EPISODES/EP01_Smart_Plug/02_audio_and_srt/raw_source.wav --speed 1.20
+
+# สังเคราะห์ชุดเสียง SFX (รวมชุดสนุก TikTok: boing, cash_register, sparkle, pop_double, swoosh_snap) และ BGM
+python skills/auto-make-short/scripts/synth_audio_pack.py --workspace ./my-shorts-studio
 
 # ดูประวัติคลิปทั้งหมดแยกตามประเภท
 python skills/auto-make-short/scripts/log_episode.py --workspace ./my-shorts-studio --list
@@ -249,13 +283,13 @@ python skills/auto-make-short/scripts/upload_youtube.py upload ./my-shorts-studi
 Flow-OneshotVDO/
 ├── README.md                                # คู่มือตั้ง Config และใช้งานแบบ Step-by-Step
 ├── config.example.json                      # ไฟล์ตัวอย่าง Config (คัดลอกและปรับได้ทันที)
-├── plugin.json                              # Antigravity Plugin manifest (v1.2.0)
+├── plugin.json                              # Antigravity Plugin manifest (v1.6.0)
 ├── assets/logo.svg                          # Square high-contrast plugin logo
-├── rules/AGENTS.md                          # กฎคุณภาพ, Intake, และวินัยประหยัดเครดิต
+├── rules/AGENTS.md                          # กฎคุณภาพ, Intake, Outro ไม่เอ่ยชื่อช่อง และวินัยประหยัดเครดิต
 ├── skills/auto-make-short/
 │   ├── SKILL.md                             # Runbook ผลิตคลิปอัตโนมัติครบวงจร + QA Loop
-│   ├── references/                          # CLIP_FORMATS, CREDIT_OPTIMIZATION, VIDEO_CREATION_RULES, COPYRIGHT, QA, SCHEMA
-│   └── scripts/                             # setup_config, init_studio, credit_guard, log_episode, fetch_assets, compose_video, qa_check...
+│   ├── references/                          # CLIP_FORMATS, CREDIT_OPTIMIZATION, YOUTUBE_UPLOAD, VIDEO_CREATION_RULES, COPYRIGHT, QA, SCHEMA
+│   └── scripts/                             # setup_config, init_studio, credit_guard, align_voice_audio, render_overlays, render_thumbnail, compose_video, upload_youtube, qa_check...
 ├── templates/                               # EPISODE_LOG.md, Script_HCBR_Template.md, Content_Tracker.csv, studio_dashboard.html
 ├── examples/sample_manifest.json            # ตัวอย่าง manifest.json โหมด Eco 10 เครดิต + flow_slice
 └── LICENSE                                  # MIT License
