@@ -98,6 +98,12 @@
     "cue_red": "#FF2D2D",
     "channel_watermark": ""
   },
+  "thumbnail": {
+    "enabled": true,
+    "default_layout": "split",
+    "eyebrow_default": "",
+    "jpeg_quality": 92
+  },
   "qa_loop": {
     "max_iterations": 3,
     "min_duration_sec": 20.0,

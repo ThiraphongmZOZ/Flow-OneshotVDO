@@ -12,10 +12,10 @@ flowchart LR
     C --> D["3. Credit Guard Check\n(Eco 10-20 cr)"]
     D --> E["4. Flow Video + flow_slice\n+ yt-dlp / Screen + Flow Voice (0 cr)"]
     E --> F["5. Chrome RGBA Subtitles\n+ FFmpeg Audio Mix"]
-    F --> G["6. 3-Round Visual QA Loop"]
+    F --> G["6. Auto 9:16 Thumbnail (0 cr)\n+ 3-Round Visual QA Loop"]
     G -- "0-cr Fix First" --> F
-    G -- "PASS" --> H["7. MP4 + Publishing Pack\n+ EPISODE_LOG & CREDIT_LEDGER"]
-    H --> I["8. Auto-Upload YouTube Shorts\n(API v3 + Browser Fallback)"]
+    G -- "PASS" --> H["7. MP4 + Thumbnail + Publishing Pack\n+ EPISODE_LOG & CREDIT_LEDGER"]
+    H --> I["8. Auto-Upload YouTube Shorts\n+ Custom Thumbnail (Session / API v3)"]
 ```
 
 ---

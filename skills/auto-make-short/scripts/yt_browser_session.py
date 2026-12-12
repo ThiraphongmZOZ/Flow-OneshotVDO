@@ -310,6 +310,23 @@ def upload_via_saved_session(
             page.keyboard.insert_text(payload["description"])
             print("  [OK] Filled Description")
 
+            # 3B. Optional Custom 9:16 Thumbnail upload (supported on verified YouTube Studio Desktop)
+            thumb_file = (payload.get("thumbnail_file") or "").strip()
+            if thumb_file and Path(thumb_file).exists():
+                try:
+                    thumb_input = page.locator(
+                        "ytcp-video-thumbnail-with-info input#file-loader, "
+                        "ytcp-still-cell input#file-loader, "
+                        "#still-picker input[type='file'], "
+                        "input#file-loader[accept*='image']"
+                    ).first
+                    if thumb_input.count() > 0:
+                        thumb_input.set_input_files(thumb_file)
+                        time.sleep(1.0)
+                        print(f"  [OK] Uploaded custom Shorts thumbnail: {Path(thumb_file).name}")
+                except Exception as exc:
+                    print(f"  [WARN] Custom thumbnail input unavailable or skipped ({exc})")
+
             # 4. Made for Kids = No
             mfk_name = "VIDEO_MADE_FOR_KIDS_MFK" if payload.get("made_for_kids") else "VIDEO_MADE_FOR_KIDS_NOT_MFK"
             mfk_radio = page.locator(f"tp-yt-paper-radio-button[name='{mfk_name}']").first

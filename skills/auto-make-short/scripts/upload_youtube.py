@@ -162,6 +162,20 @@ def find_final_mp4(ws: Path, ep_dir: Path) -> Optional[Path]:
     return None
 
 
+def find_thumbnail(ws: Path, ep_dir: Path) -> Optional[Path]:
+    candidates = [
+        ep_dir / "thumbnail.jpg",
+        ep_dir / "thumbnail.png",
+        ws / "05_EXPORTS_READY" / "To_Publish" / f"{ep_dir.name}_THUMBNAIL.jpg",
+        ws / "05_EXPORTS_READY" / "To_Publish" / f"{ep_dir.name}_THUMBNAIL.png",
+        ws / "05_EXPORTS_READY" / "Published_Archive" / f"{ep_dir.name}_THUMBNAIL.jpg",
+    ]
+    for cand in candidates:
+        if cand.exists() and cand.stat().st_size > 5_000:
+            return cand
+    return None
+
+
 def clean_title(raw: str) -> str:
     t = re.sub(r"\s+", " ", (raw or "").strip())
     if not t:
@@ -279,6 +293,7 @@ def build_youtube_payload(
         first_comment = (pub.get("yt_pinned_comment") or "").strip()
 
     mp4_path = find_final_mp4(ws, ep_dir)
+    thumb_path = find_thumbnail(ws, ep_dir)
     payload = {
         "episode_id": manifest.get("episode_id") or ep_dir.name.split("_")[0],
         "episode_dir": str(ep_dir),
@@ -288,6 +303,7 @@ def build_youtube_payload(
         "target_channel_id": ch_prof["channel_id"],
         "browser_account_hint": ch_prof["browser_account_hint"],
         "video_file": str(mp4_path) if mp4_path else "",
+        "thumbnail_file": str(thumb_path) if thumb_path else "",
         "title": title,
         "description": description,
         "tags": tags,
@@ -337,6 +353,8 @@ def print_payload_preview(payload: dict) -> None:
     print("=" * 68)
     print(f"  Target Channel  : [{payload['target_channel_key']}] {payload['target_channel_name']}{handle_txt}")
     print(f"  Video File      : {payload['video_file']}")
+    if payload.get("thumbnail_file"):
+        print(f"  Thumbnail (9:16): {payload['thumbnail_file']}")
     print(f"  Title ({len(payload['title'])}/100) : {payload['title']}")
     print(f"  Privacy         : {payload['privacy_status']}" + (f" (Scheduled: {payload['publish_at']})" if payload["publish_at"] else ""))
     print(f"  Category / Lang : {payload['category_id']} / {payload['default_language']}")
@@ -420,6 +438,11 @@ def finalize_upload_record(
             dst = arch_dir / src_mp4.name
             if src_mp4.resolve() != dst.resolve():
                 shutil.copy2(src_mp4, dst)
+            src_thumb = ws / "05_EXPORTS_READY" / "To_Publish" / f"{ep_dir.name}_THUMBNAIL.jpg"
+            if src_thumb.exists():
+                dst_thumb = arch_dir / src_thumb.name
+                if src_thumb.resolve() != dst_thumb.resolve():
+                    shutil.copy2(src_thumb, dst_thumb)
 
     try:
         upsert_from_episode_dir(ws, ep_dir, status_override=status_label)
@@ -703,6 +726,15 @@ def cmd_upload(args) -> int:
 
     video_id = response["id"]
     print(f"  [OK] Uploaded video_id={video_id}")
+
+    thumb_path = Path(payload["thumbnail_file"]) if payload.get("thumbnail_file") else None
+    if thumb_path and thumb_path.exists() and thumb_path.stat().st_size <= 2_000_000:
+        try:
+            mime = "image/png" if thumb_path.suffix.lower() == ".png" else "image/jpeg"
+            yt.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(str(thumb_path), mimetype=mime)).execute()
+            print(f"  [OK] Set custom Shorts thumbnail ({thumb_path.name})")
+        except Exception as exc:
+            print(f"  [WARN] Video uploaded, but setting thumbnail failed (verify phone at youtube.com/verify): {exc}")
 
     comment_id = ""
     if payload["first_comment"] and payload["privacy_status"] in ("public", "unlisted"):

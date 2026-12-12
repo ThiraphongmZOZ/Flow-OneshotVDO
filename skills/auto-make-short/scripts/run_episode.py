@@ -17,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from _common import SCRIPTS_DIR, resolve_workspace
+from _common import SCRIPTS_DIR, load_config, resolve_workspace
 from log_episode import upsert_from_episode_dir
 
 
@@ -56,11 +56,13 @@ def main():
     parser.add_argument("--rate", default="+10%", help="edge-tts rate")
     parser.add_argument("--skip-voice", action="store_true", help="Keep existing voiceover/timings")
     parser.add_argument("--skip-assets", action="store_true", help="Keep existing 01_raw_footage clips")
+    parser.add_argument("--skip-thumbnail", action="store_true", help="Skip rendering 9:16 thumbnail.jpg")
     parser.add_argument("--force-assets", action="store_true", help="Re-download footage clips")
     args = parser.parse_args()
 
     ep_dir = args.episode_dir.resolve()
     ws = resolve_workspace(args.workspace, hint_path=ep_dir)
+    cfg = load_config(ws)
     py = sys.executable
 
     if not (ws / "04_SHARED_ASSETS" / "SFX" / "whoosh.wav").exists():
@@ -92,7 +94,12 @@ def main():
     if rc != 0:
         sys.exit(rc)
 
-    rc = run_step("5. Run QA Check & Build 6-Frame Contact Sheet", [py, str(SCRIPTS_DIR / "qa_check.py"), str(ep_dir), "--workspace", str(ws)])
+    if not args.skip_thumbnail and cfg.get("thumbnail", {}).get("enabled", True):
+        rc = run_step("5. Render High-CTR 9:16 Thumbnail", [py, str(SCRIPTS_DIR / "render_thumbnail.py"), str(ep_dir), "--workspace", str(ws)])
+        if rc != 0:
+            print("[WARN] Thumbnail render failed; continuing to QA Check.")
+
+    rc = run_step("6. Run QA Check & Build 6-Frame Contact Sheet", [py, str(SCRIPTS_DIR / "qa_check.py"), str(ep_dir), "--workspace", str(ws)])
     if rc == 0:
         mark_tracker_qa_passed(ws, ep_dir)
         try:

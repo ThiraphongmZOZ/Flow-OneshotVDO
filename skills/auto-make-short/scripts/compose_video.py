@@ -199,9 +199,11 @@ def write_publishing_pack(ws: Path, ep_dir: Path, manifest: dict, final_mp4: Pat
     series_line = ""
     if series and (series.get("name") or series.get("part")):
         series_line = f"\n- **Series:** `{series.get('name', '-')}` (Part `{series.get('part', '-')}`) | Continuity Hook: {series.get('continuity_hook', '-')}"
+    thumb_path = final_mp4.parent / f"{ep_dir.name}_THUMBNAIL.jpg"
     content = f"""# Publishing Pack — {ep_id}
 
 - **Final MP4:** `{final_mp4}`
+- **Thumbnail (9:16):** `{thumb_path}`
 - **Duration:** `{total_dur:.2f}s` (`1080×1920`, H.264, `yuv420p`, AAC, watermark-free)
 - **Clip Format:** `{clip_format}` | **Credit Profile:** `{manifest.get('credit_profile', 'eco')}` | **Flow Credits:** {cr_text}
 - **Pillar:** `{manifest.get('pillar', '')}`{series_line}

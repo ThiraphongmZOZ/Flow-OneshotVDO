@@ -90,6 +90,7 @@ Create inside `<WS>/03_EPISODES/EPxx_Slug/` tailored to the chosen `clip_format`
    - `summary_note` (1 concise Thai/English line summarizing the angle, production mix, and key hook for `EPISODE_LOG.md`)
    - `series` (for `yt_shorts_series`: `{"name": "...", "part": 1, "continuity_hook": "..."}`)
    - `publishing.yt_title`, `yt_description` (full description with summary, links & `#shorts`), `yt_tags`, `yt_category_id`, `yt_privacy`, `yt_pinned_comment`, plus `affiliate_url`, `affiliate_product`, `affiliate_price`, `affiliate_usp` (for `tiktok_affiliate`)
+   - `thumbnail` (optional high-CTR 9:16 cover config: `source_shot`, `frame_sec`, `eyebrow`, `headline_top`, `headline_accent`, `key_fact`, `layout: "split" | "bottom" | "top"` — auto-derived from `hook_headline` + Shot 1 if omitted, rendered at `0 cr`)
    - **Credit-Smart Shot Mix:** Spend `ai_video` (`flow_model: "Veo 3.1 - Lite"`, `flow_duration: "8s"`, `flow_resolution: "720p"`, `flow_count: 1` = `10 cr`) ONLY on Hook & Hero Reveal; slice the 2nd half of 8s clips with `flow_slice` (`0 cr`), pull evergreen B-Roll from `library_clip` (`0 cr`), and use `yt_clip` / `screen_video` / `stock_video` (`0 cr`) for real product/UI demos. Reserve `Omni 1.2 Flash` (`5s–8s` max, NEVER >10s!) strictly for character-locked scenes.
    - Every shot must be a moving video type (`ai_video`, `flow_slice`, `library_clip`, `yt_clip`, `stock_video`, or `screen_video`) — **never static slides**.
 
@@ -146,14 +147,15 @@ Choose the best available natural voice engine:
 
 ---
 
-## Stage 5 & 6: Thai RGBA Overlays, FFmpeg Compose & Publishing Pack
+## Stage 5 & 6: Thai RGBA Overlays, FFmpeg Compose, 9:16 Thumbnail & Publishing Pack
 
-Run the deterministic pipeline (overlays → video compose + Flow ambient/BGM/SFX mix → publishing pack → auto-log to `EPISODE_LOG.md` → QA check):
+Run the deterministic pipeline (overlays → video compose + Flow ambient/BGM/SFX mix → high-CTR 9:16 thumbnail → publishing pack → auto-log to `EPISODE_LOG.md` → QA check):
 ```bash
 python "<SCRIPTS>/run_episode.py" "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>" --skip-voice --skip-assets
 ```
 Outputs:
 - `<WS>/05_EXPORTS_READY/To_Publish/EPxx_Slug_FINAL.mp4` (`1080×1920`, H.264, `yuv420p`, AAC)
+- `<WS>/05_EXPORTS_READY/To_Publish/EPxx_Slug_THUMBNAIL.jpg` + `<WS>/03_EPISODES/EPxx_Slug/thumbnail.jpg` (`1080×1920`, `< 2 MB` JPEG ready for YouTube Shorts Desktop Studio, API `thumbnails.set`, TikTok & Reels)
 - `<WS>/03_EPISODES/EPxx_Slug/publishing_pack.md` (titles, captions, pinned comments, affiliate link/price pack, AI disclosure reminder)
 - `<WS>/03_EPISODES/EPxx_Slug/qa_report.json` & `qa_contact_sheet.png`
 - Updated `<WS>/01_BRANDING_AND_PLAN/EPISODE_LOG.md` & `Content_Tracker.csv`
@@ -163,7 +165,8 @@ Outputs:
 ## Stage 7: Visual QA Self-Correction Loop (Max 3 Rounds)
 
 1. Verify `qa_report.json` shows `"passed_technical": true` and `"static_image_shots": []`.
-2. **Mandatory Visual Inspection:** Open `qa_contact_sheet.png` with `read_file` and inspect all 6 frames:
+2. **Mandatory Visual Inspection:** Open `qa_contact_sheet.png` AND `thumbnail.jpg` with `read_file` and inspect all 6 frames + cover image:
+   - Thumbnail is clean, uncluttered (<= 3 text elements), Hero subject unobstructed, huge readable 2-line Hook headline + clear key fact inside Safe Zone.
    - Every frame shows crisp, on-topic moving video (no blank white frames, unrelated talking heads, or garbled AI text).
    - For `yt_shorts_series`: verify character face, outfit, and lighting continuity across frames.
    - Thai/Unicode vowels and tone marks render cleanly with zero clipping.
@@ -179,7 +182,7 @@ Outputs:
    python "<SCRIPTS>/log_episode.py" "<WS>/03_EPISODES/EPxx_Slug" --workspace "<WS>" --status Ready_To_Publish --note "<short summary of topic, angle & production mix>"
    ```
 2. Update `<WS>/01_BRANDING_AND_PLAN/Content_Tracker.csv` status to `Ready_To_Publish`.
-3. Present clickable links to the final `.mp4`, `qa_contact_sheet.png`, `publishing_pack.md`, `EPISODE_LOG.md`, and raw per-shot assets directory.
+3. Present clickable links to the final `.mp4`, `thumbnail.jpg`, `qa_contact_sheet.png`, `publishing_pack.md`, `EPISODE_LOG.md`, and raw per-shot assets directory.
 
 ---
 
