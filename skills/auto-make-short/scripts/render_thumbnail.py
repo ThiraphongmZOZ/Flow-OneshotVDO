@@ -338,9 +338,10 @@ def render_episode_thumbnail(
     jpeg_q = int(thumb_cfg.get("jpeg_quality", 92))
 
     ep_thumb_jpg = ep_dir / "thumbnail.jpg"
-    export_dir = ws / "05_EXPORTS_READY" / "To_Publish"
+    is_tiktok_basket = str(manifest.get("clip_format", "")).strip().lower() == "tiktok_affiliate"
+    export_dir = ws / "05_EXPORTS_READY" / ("TikTok_Basket" if is_tiktok_basket else "To_Publish")
     archive_dir = ws / "05_EXPORTS_READY" / "Published_Archive"
-    # If final MP4 was already archived, place export copy in Published_Archive alongside it; otherwise To_Publish
+    # If final MP4 was already archived, place export copy in Published_Archive alongside it; otherwise dedicated export folder
     if (archive_dir / f"{ep_dir.name}_FINAL.mp4").exists() and not (export_dir / f"{ep_dir.name}_FINAL.mp4").exists():
         archive_dir.mkdir(parents=True, exist_ok=True)
         export_thumb_jpg = archive_dir / f"{ep_dir.name}_THUMBNAIL.jpg"

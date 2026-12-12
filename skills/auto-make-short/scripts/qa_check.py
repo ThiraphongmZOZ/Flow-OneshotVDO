@@ -88,7 +88,17 @@ def main():
     cfg = load_config(ws)
     qa_cfg = cfg["qa_loop"]
 
-    mp4_path = ws / "05_EXPORTS_READY" / "To_Publish" / f"{ep_dir.name}_FINAL.mp4"
+    manifest_path = ep_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    clip_format = str(manifest.get("clip_format", "short_standard")).strip().lower()
+    is_tiktok_basket = clip_format == "tiktok_affiliate"
+
+    export_sub = "TikTok_Basket" if is_tiktok_basket else "To_Publish"
+    mp4_path = ws / "05_EXPORTS_READY" / export_sub / f"{ep_dir.name}_FINAL.mp4"
+    if not mp4_path.exists():
+        alt = ws / "05_EXPORTS_READY" / "To_Publish" / f"{ep_dir.name}_FINAL.mp4"
+        if alt.exists():
+            mp4_path = alt
     if not mp4_path.exists():
         print(f"[FAIL] Video not found: {mp4_path}")
         sys.exit(1)
@@ -117,18 +127,28 @@ def main():
         if mean_db is None or mean_db < -35.0:
             issues.append(f"Audio too quiet or silent (mean_volume={mean_db} dB)")
 
-    if duration < float(qa_cfg["min_duration_sec"]):
-        issues.append(f"Clip too short ({duration:.2f}s < {qa_cfg['min_duration_sec']}s)")
-    if duration > float(qa_cfg["max_duration_sec"]):
-        issues.append(f"Clip too long ({duration:.2f}s > {qa_cfg['max_duration_sec']}s)")
+    # Separate QA duration & pacing rules for <=15s One-Shot TikTok Basket vs 20-50s YouTube Shorts
+    if is_tiktok_basket:
+        min_dur = float(manifest.get("min_duration_sec", qa_cfg.get("tiktok_min_duration_sec", 6.5)))
+        max_dur = float(manifest.get("max_duration_sec", qa_cfg.get("tiktok_max_duration_sec", 16.5)))
+        max_single_shot = float(manifest.get("max_single_shot_sec", qa_cfg.get("tiktok_max_single_shot_sec", 8.5)))
+    else:
+        min_dur = float(qa_cfg["min_duration_sec"])
+        max_dur = float(qa_cfg["max_duration_sec"])
+        max_single_shot = float(qa_cfg["max_single_shot_sec"])
+
+    if duration < min_dur:
+        issues.append(f"Clip too short ({duration:.2f}s < {min_dur}s)")
+    if duration > max_dur:
+        issues.append(f"Clip too long ({duration:.2f}s > {max_dur}s)")
 
     timings_path = ep_dir / "02_audio_and_srt" / "timings.json"
     if timings_path.exists():
         tdata = json.loads(timings_path.read_text(encoding="utf-8"))
         max_shot = max((float(x["clip_duration"]) for x in tdata.get("lines", [])), default=0.0)
         metrics.update({"max_shot_duration_sec": round(max_shot, 2), "shot_count": len(tdata.get("lines", []))})
-        if max_shot > float(qa_cfg["max_single_shot_sec"]):
-            issues.append(f"Shot exceeds max duration ({max_shot:.2f}s > {qa_cfg['max_single_shot_sec']}s)")
+        if max_shot > max_single_shot:
+            issues.append(f"Shot exceeds max duration ({max_shot:.2f}s > {max_single_shot}s)")
 
     blacks = detect_black_segments(mp4_path)
     metrics["black_segments"] = blacks

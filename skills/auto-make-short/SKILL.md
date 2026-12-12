@@ -33,7 +33,7 @@ Whenever the user sends a topic (via `/auto-make-short <topic>` or natural langu
    - If the user did **NOT** specify a format yet, **STOP and ask them to pick one** (prefer `ask_question`, or numbered choices):
      1. **คลิปสั้นทั่วไป (`short_standard`)** *(Recommended)* — 30–40 วิ, Hybrid (Google Flow + ฟุตเทจจริง/อัดจอ) ลงได้ทั้ง YT Shorts & TikTok
      2. **คลิป YouTube Shorts หลายซีนต่อเนื่อง (`yt_shorts_series`)** — 35–55 วิ, 4–8 ซีนต่อเนื่องจาก Google Flow ล็อกตัวละคร/แสงเดียวกัน
-     3. **คลิป TikTok ปักตะกร้า (`tiktok_affiliate`)** — 25–38 วิ, ปัญหา → เดโมสินค้า → ป้ายราคา/จุดขาย พร้อมแพ็กปักตะกร้า
+     3. **คลิป TikTok ปักตะกร้า One-Shot (`tiktok_affiliate` — แยกโฟลว์!)** — **ไม่เกิน 15 วิ (`8–15s`)**, สนุก แอ็กชันเร็ว เอฟเฟกต์เสียงจัดเต็ม + พูดไทยใน Flow หรือพากย์ไว `1.28x` ส่งออกแยก `05_EXPORTS_READY/TikTok_Basket/`
      4. **กำหนดเอง (`custom`)** — ระบุสไตล์ ความยาว หรือจำนวนซีนเอง
    - *Smart Skip:* If the user already named the format in their prompt, skip asking the format.
 2. **Product Link Gate (For `tiktok_affiliate`):**
@@ -81,7 +81,7 @@ Create inside `<WS>/03_EPISODES/EPxx_Slug/` tailored to the chosen `clip_format`
 1. **`voiceover_script.txt`**:
    - `short_standard`: 9–12 lines (30–40s).
    - `yt_shorts_series`: 4–8 continuous scenes (35–55s).
-   - `tiktok_affiliate`: 7–10 tight conversion lines (25–38s — Pain Hook → Demo Proof → Result/Value).
+   - `tiktok_affiliate` (**Dedicated <=15s One-Shot Flow!**): 1–2 high-activity Flow clips (`8s` = `10 cr` or `12–15s` = `20 cr`) / 2–4 ultra-tight fun lines (`<= 15s` total — Fun Action Hook → Live Demo → Price & Yellow Basket CTA). Supports Thai speech inside Google Flow prompt (`audio_mode: "flow_native"`) with instant 0-credit fallback to punchy `1.28x` Gemini TTS + fun SFX (`boing`, `sparkle`, `cash_register`, `pop_double`, `swoosh_snap`) + `tiktok_upbeat_fun.wav` BGM. Exported separately to `05_EXPORTS_READY/TikTok_Basket/`.
    - Keep each line **30–65 characters** (hard max 120 chars for `flow_voice_preview`). Start immediately on the Hook at `0.0s` (zero greetings).
    - Keep narration cross-platform clean by default (put TikTok basket/pinned-link wording in `publishing_pack.md`, unless the user explicitly chooses `tiktok_only_cta: true`).
 2. **`storyboard.md`**: Human-readable shot table.

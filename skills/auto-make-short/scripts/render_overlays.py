@@ -105,7 +105,9 @@ def render_single_overlay(
     accent_yellow = cfg["branding"].get("accent_yellow", "#FFE600")
     accent_cyan = cfg["branding"].get("accent_cyan", "#00E5FF")
     cue_red = cfg["branding"].get("cue_red", "#FF2D2D")
-    progress_style = str(cfg["branding"].get("progress_bar_style", "top_edge")).strip().lower()
+    is_tiktok_basket = str(manifest.get("clip_format", "")).strip().lower() == "tiktok_affiliate"
+    default_prog = "none" if is_tiktok_basket else cfg["branding"].get("progress_bar_style", "top_edge")
+    progress_style = str(manifest.get("progress_bar_style") or default_prog).strip().lower()
 
     text = shot.get("subtitle_text") or timing.get("text") or ""
     hl_color = accent_cyan if shot.get("highlight_color") == "cyan" else accent_yellow

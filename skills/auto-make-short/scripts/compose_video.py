@@ -94,11 +94,15 @@ def render_shot_segment(asset_path: Path, overlay_path: Path, duration: float, m
 
 def build_audio_mix(ws: Path, voice_mp3: Path, footage_dir: Path, manifest: dict, timings: list[dict], total_dur: float, cfg: dict, out_audio: Path) -> None:
     audio_mode = (manifest.get("audio_mode") or "voiceover_mix").lower()
-    bgm_rel = manifest.get("bgm") or cfg["audio_mix"]["default_bgm"]
+    is_tiktok_basket = infer_clip_format(manifest) == "tiktok_affiliate"
+    default_bgm = "04_SHARED_ASSETS/BGM/tiktok_upbeat_fun.wav" if is_tiktok_basket else cfg["audio_mix"]["default_bgm"]
+    bgm_rel = manifest.get("bgm") or default_bgm
     bgm_path = ws / bgm_rel
-    bgm_db = float(manifest.get("bgm_volume_db", cfg["audio_mix"]["bgm_volume_db"]))
-    sfx_db = float(cfg["audio_mix"]["sfx_volume_db"])
-    amb_db = float(manifest.get("flow_ambient_volume_db", cfg["audio_mix"].get("flow_ambient_volume_db", -18.0)))
+    if not bgm_path.exists():
+        bgm_path = ws / cfg["audio_mix"]["default_bgm"]
+    bgm_db = float(manifest.get("bgm_volume_db", -22.5 if is_tiktok_basket else cfg["audio_mix"]["bgm_volume_db"]))
+    sfx_db = float(manifest.get("sfx_volume_db", -11.0 if is_tiktok_basket else cfg["audio_mix"]["sfx_volume_db"]))
+    amb_db = float(manifest.get("flow_ambient_volume_db", -14.0 if is_tiktok_basket else cfg["audio_mix"].get("flow_ambient_volume_db", -18.0)))
 
     inputs, filter_parts, mix_labels, inp_idx = [], [], [], 0
     shots = manifest.get("shots", [])
@@ -290,7 +294,8 @@ def main():
     shots, lines = manifest.get("shots", []), timings_data.get("lines", [])
     total_dur = float(timings_data["total_duration"])
 
-    export_dir = ws / "05_EXPORTS_READY" / "To_Publish"
+    export_sub = "TikTok_Basket" if infer_clip_format(manifest) == "tiktok_affiliate" else "To_Publish"
+    export_dir = ws / "05_EXPORTS_READY" / export_sub
     export_dir.mkdir(parents=True, exist_ok=True)
     final_mp4 = export_dir / f"{ep_dir.name}_FINAL.mp4"
 

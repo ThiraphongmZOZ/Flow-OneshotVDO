@@ -110,6 +110,9 @@
     "min_duration_sec": 20.0,
     "max_duration_sec": 50.0,
     "max_single_shot_sec": 6.3,
+    "tiktok_min_duration_sec": 6.5,
+    "tiktok_max_duration_sec": 16.5,
+    "tiktok_max_single_shot_sec": 8.5,
     "require_all_video_shots": true,
     "contact_sheet_frames": 6
   },

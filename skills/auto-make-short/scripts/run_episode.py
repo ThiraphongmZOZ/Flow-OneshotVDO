@@ -65,8 +65,8 @@ def main():
     cfg = load_config(ws)
     py = sys.executable
 
-    if not (ws / "04_SHARED_ASSETS" / "SFX" / "whoosh.wav").exists():
-        run_step("0. Synthesize starter SFX & BGM", [py, str(SCRIPTS_DIR / "synth_audio_pack.py"), "--workspace", str(ws)])
+    if not (ws / "04_SHARED_ASSETS" / "SFX" / "whoosh.wav").exists() or not (ws / "04_SHARED_ASSETS" / "SFX" / "cash_register.wav").exists():
+        run_step("0. Synthesize starter & TikTok SFX / BGM", [py, str(SCRIPTS_DIR / "synth_audio_pack.py"), "--workspace", str(ws)])
 
     if not args.skip_voice:
         vcmd = [py, str(SCRIPTS_DIR / "generate_voice_srt.py"), str(ep_dir / "voiceover_script.txt"), "--workspace", str(ws), "--engine", args.engine, "--rate", args.rate]
