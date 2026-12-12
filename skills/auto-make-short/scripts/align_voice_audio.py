@@ -179,10 +179,20 @@ def align_and_export(
         norm_wav = tmp / "norm.wav"
         run_ffmpeg(["-i", str(raw_audio_path), "-ar", "44100", "-ac", "1", "-c:a", "pcm_s16le", str(norm_wav)])
         raw_dur = get_duration(norm_wav)
-        chunks, gaps_after = detect_speech_chunks(norm_wav, raw_dur, noise_db="-34dB", min_silence=0.14)
-        if len(chunks) < len(lines):
-            chunks, gaps_after = detect_speech_chunks(norm_wav, raw_dur, noise_db="-30dB", min_silence=0.10)
-        mapped = map_lines_to_chunks(lines, chunks, gaps_after)
+        # Try progressively higher silence threshold if any mapped line stays overly long (e.g. soft Gemini breath)
+        best_mapped = None
+        for db, min_s in [("-34dB", 0.14), ("-30dB", 0.12), ("-28dB", 0.10)]:
+            chunks, gaps_after = detect_speech_chunks(norm_wav, raw_dur, noise_db=db, min_silence=min_s)
+            if len(chunks) < len(lines) and best_mapped is not None:
+                continue
+            cand = map_lines_to_chunks(lines, chunks, gaps_after)
+            max_play_dur = max(((e - s) / max(0.5, speed)) for s, e, _ in cand)
+            min_play_dur = min(((e - s) / max(0.5, speed)) for s, e, _ in cand)
+            if best_mapped is None or max_play_dur < best_mapped[0]:
+                best_mapped = (max_play_dur, min_play_dur, cand)
+            if len(chunks) >= len(lines) and max_play_dur <= 5.8 and min_play_dur >= 1.8:
+                break
+        mapped = best_mapped[2]
 
         out_mp3 = out_dir / "voiceover.mp3"
         out_srt = out_dir / "subtitles.srt"
