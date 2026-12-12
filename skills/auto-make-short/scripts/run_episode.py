@@ -65,8 +65,19 @@ def main():
     cfg = load_config(ws)
     py = sys.executable
 
-    if not (ws / "04_SHARED_ASSETS" / "SFX" / "whoosh.wav").exists() or not (ws / "04_SHARED_ASSETS" / "SFX" / "cash_register.wav").exists():
-        run_step("0. Synthesize starter & TikTok SFX / BGM", [py, str(SCRIPTS_DIR / "synth_audio_pack.py"), "--workspace", str(ws)])
+    required_audio = [
+        ws / "04_SHARED_ASSETS" / "SFX" / "whoosh.wav",
+        ws / "04_SHARED_ASSETS" / "SFX" / "cash_register.wav",
+        ws / "04_SHARED_ASSETS" / "SFX" / "boom_impact.wav",
+        ws / "04_SHARED_ASSETS" / "SFX" / "glitch_zap.wav",
+        ws / "04_SHARED_ASSETS" / "BGM" / "calm_ambient.wav",
+        ws / "04_SHARED_ASSETS" / "BGM" / "exciting_action.wav",
+        ws / "04_SHARED_ASSETS" / "BGM" / "mystery_suspense.wav",
+        ws / "04_SHARED_ASSETS" / "BGM" / "dramatic_cinematic.wav",
+        ws / "04_SHARED_ASSETS" / "BGM" / "happy_lifestyle.wav",
+    ]
+    if any(not p.exists() for p in required_audio):
+        run_step("0. Synthesize Studio 16-SFX & 7-Mood BGM Pack", [py, str(SCRIPTS_DIR / "synth_audio_pack.py"), "--workspace", str(ws)])
 
     if not args.skip_voice:
         vcmd = [py, str(SCRIPTS_DIR / "generate_voice_srt.py"), str(ep_dir / "voiceover_script.txt"), "--workspace", str(ws), "--engine", args.engine, "--rate", args.rate]

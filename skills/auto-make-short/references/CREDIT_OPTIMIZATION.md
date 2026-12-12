@@ -19,11 +19,12 @@ Save **60%–85% of Google Flow credits** per video while preserving crisp 9:16 
 
 ---
 
-## 2. Three Credit Budget Profiles (`credit_profile`)
+## 2. Four Credit Budget Profiles (`credit_profile`)
 
 | Profile | Default For | Max New Flow Clips / Ep | Max Credits / Ep | Default Model & Rules | Expected Quality |
 | :--- | :--- | :---: | :---: | :--- | :--- |
-| **`eco`** *(Default — ประหยัดสุด)* | `short_standard`, `tiktok_affiliate` | **2 clips** *(1–2 recommended)* | **25 cr** *(target 10–20 cr)* | `Veo 3.1 - Lite` (`8s`, `720p`, `count: 1`) for **Hook + Hero Reveal** + `flow_slice` (2-for-1) + `yt_clip`/`screen_video`/`stock_video`/`library_clip` (`0 cr`). Max **1 retry** per episode. | High-impact opening + authentic real demos, 100% real moving video, 3×–5× more videos per budget. |
+| **`zero`** *(ฟรี 0 เครดิต — Zero-Flow)* | ความรู้, ข่าว, กระแส, สุขภาพ, อธิบายเรื่องจริง | **0 clips** | **0 cr** | 100% real HD moving footage (`yt_clip` + `screen_video` + `stock_video` + `library_clip`), zero AI video (`yt_contains_synthetic_media: false`). Mandatory all-shot visual watermark audit (`qa_all_shots.png`). | Authentic documentary/explainer look, **unlimited videos/day at 0 Flow credits**, no AI label required! |
+| **`eco`** *(ประหยัดสุด — Hybrid)* | `short_standard`, `tiktok_affiliate` | **2 clips** *(1–2 recommended)* | **25 cr** *(target 10–20 cr)* | `Veo 3.1 - Lite` (`8s`, `720p`, `count: 1`) for **Hook + Hero Reveal** + `flow_slice` (2-for-1) + `yt_clip`/`screen_video`/`stock_video`/`library_clip` (`0 cr`). Max **1 retry** per episode. | High-impact opening + authentic real demos, 100% real moving video, 3×–5× more videos per budget. |
 | **`balanced`** *(สมดุลคุณภาพ-งบ)* | High-priority product launches | **3 clips** | **45 cr** *(target 20–35 cr)* | `Veo 3.1 - Lite` (`8s`, `10 cr`) for Hook/B-Roll + up to 1 `Omni 1.2 Flash` (`5s`, `15 cr`) for complex hero motion. `count: 1`. Max **1 retry/shot**. | Extra cinematic motion with predictable per-episode budget. |
 | **`series`** *(ซีรีส์หลายซีนต่อเนื่อง)* | `yt_shorts_series` | **5 clips** | **80 cr** *(target 40–70 cr)* | Locked `flow_character` + `Veo 3.1 - Lite` (`8s`) for environment/establishing beats & `Omni 1.2 Flash` (`5s–8s`, NEVER >10s) for character-linked continuity beats. `count: 1`. Max **1 retry/shot**. | Seamless character & lighting continuity across 4–8 scenes without runaway credit burn. |
 

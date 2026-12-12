@@ -60,7 +60,7 @@ def main():
     ep_dir = args.episode_dir.resolve()
     script_lines = [
         ln.strip()
-        for ln in (ep_dir / "voiceover_script.txt").read_text(encoding="utf-8").splitlines()
+        for ln in (ep_dir / "voiceover_script.txt").read_text(encoding="utf-8-sig").splitlines()
         if ln.strip() and not ln.strip().startswith("#")
     ]
     out_dir = ep_dir / "02_audio_and_srt"
@@ -83,25 +83,34 @@ def main():
         timings: list[dict] = []
         cursor = 0.0
 
-        print(f"Stitching {len(script_lines)} Google Flow voice lines (speed={args.speed:.2f}x)...")
+        print(f"Stitching {len(script_lines)} Google Flow voice lines smoothly (speed={args.speed:.2f}x, zero mid-sentence chops)...")
         for idx, line in enumerate(script_lines, start=1):
             src = find_line_audio(lines_dir, idx)
+            trim_wav = tmp / f"line_{idx:02d}_trim.wav"
             clean_wav = tmp / f"line_{idx:02d}.wav"
             atempo = f"atempo={args.speed:.3f}," if abs(args.speed - 1.0) > 0.005 else ""
+            # Ultra-gentle outer-edge silence trim ONLY (-46dB, NO stop_periods=-1 mid-sentence chopping!)
+            # Preserves soft Thai final syllables (ครับ/นะ/ไหม) + smooth micro-fade to prevent clicks
             af = (
                 f"{atempo}"
-                "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-38dB:stop_periods=-1:stop_duration=0.24:stop_threshold=-38dB,"
+                "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-46dB,"
                 "areverse,"
-                "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-38dB,"
+                "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-46dB,"
                 "areverse,"
-                "loudnorm=I=-14:TP=-1.5:LRA=9,"
+                "apad=pad_dur=0.05,"
                 "aformat=sample_rates=44100:channel_layouts=mono"
             )
-            run_ffmpeg(["-i", str(src), "-af", af, "-c:a", "pcm_s16le", str(clean_wav)])
-            dur = get_duration(clean_wav)
+            run_ffmpeg(["-i", str(src), "-af", af, "-c:a", "pcm_s16le", str(trim_wav)])
+            dur = get_duration(trim_wav)
             if dur < 0.2:
-                run_ffmpeg(["-i", str(src), "-ar", "44100", "-ac", "1", "-c:a", "pcm_s16le", str(clean_wav)])
-                dur = get_duration(clean_wav)
+                run_ffmpeg(["-i", str(src), "-ar", "44100", "-ac", "1", "-c:a", "pcm_s16le", str(trim_wav)])
+                dur = get_duration(trim_wav)
+            fade_out_st = max(0.0, dur - 0.028)
+            run_ffmpeg([
+                "-i", str(trim_wav),
+                "-af", f"afade=t=in:st=0:d=0.012,afade=t=out:st={fade_out_st:.4f}:d=0.028",
+                "-c:a", "pcm_s16le", str(clean_wav),
+            ])
 
             start_t = cursor
             end_t = cursor + dur

@@ -164,7 +164,7 @@ def align_and_export(
     script_path = episode_dir / "voiceover_script.txt"
     lines = [
         ln.strip()
-        for ln in script_path.read_text(encoding="utf-8").splitlines()
+        for ln in script_path.read_text(encoding="utf-8-sig").splitlines()
         if ln.strip() and not ln.strip().startswith("#")
     ]
     out_dir = episode_dir / "02_audio_and_srt"

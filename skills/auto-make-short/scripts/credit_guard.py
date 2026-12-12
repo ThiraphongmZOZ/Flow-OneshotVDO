@@ -30,6 +30,14 @@ DEFAULT_BUDGET_CFG = {
     "enforce_count_one": True,
     "block_omni_over_10s": True,
     "profiles": {
+        "zero": {
+            "label": "ฟรี 0 เครดิต (Zero-Flow — ฟุตเทจจริง/อัดจอ 100% ไม่ติดป้าย AI)",
+            "max_ai_video_shots": 0,
+            "max_credits_per_episode": 0,
+            "max_retries_per_episode": 0,
+            "allowed_models": [],
+            "preferred_model": "none",
+        },
         "eco": {
             "label": "ประหยัดสุด (Eco — 10-20 cr/คลิป)",
             "max_ai_video_shots": 2,
@@ -309,7 +317,11 @@ def cmd_check(args) -> int:
         if bcfg.get("block_omni_over_10s", True) and "omni" in model.lower() and dur_sec > 10:
             violations.append(f"Shot {idx:02d}: Omni 1.2 Flash ยาว {dur_sec}s (>10s คิดเรต 2 เท่า = 6 cr/วิ! ลดเหลือ <=8s)")
         allowed = profile.get("allowed_models") or []
-        if allowed and not any(a.lower() in model.lower() for a in allowed):
+        if profile_name == "zero":
+            violations.append(
+                f"Shot {idx:02d}: โหมด 'zero' (0 เครดิต) ห้ามใช้ ai_video — เปลี่ยนเป็น yt_clip / screen_video / stock_video / library_clip (0 cr)"
+            )
+        elif allowed and not any(a.lower() in model.lower() for a in allowed):
             violations.append(f"Shot {idx:02d}: โมเดล '{model}' ไม่อยู่ในโควตาประหยัดของโหมด '{profile_name}' ({allowed})")
 
         # Smart optimization tips
@@ -370,7 +382,10 @@ def cmd_check(args) -> int:
             return 0
         return 2
 
-    print("\n  [PASS] อยู่ในงบเครดิตที่กำหนด พร้อมสั่งเจนผ่าน flow-mcp ได้เลย!")
+    if profile_name == "zero" and total_ep_credits == 0:
+        print("\n  [PASS] โหมด 0 เครดิต (Zero-Flow) — ฟุตเทจจริง 100% ไม่เสียเครดิต Google Flow และไม่ติดป้าย AI!")
+    else:
+        print("\n  [PASS] อยู่ในงบเครดิตที่กำหนด พร้อมสั่งเจนผ่าน flow-mcp ได้เลย!")
     return 0
 
 
@@ -456,7 +471,7 @@ def main():
     p_chk = sub.add_parser("check", help="Validate manifest.json against Google Flow credit budget before generating")
     p_chk.add_argument("episode_dir", type=Path, help="Episode directory containing manifest.json")
     p_chk.add_argument("--workspace", type=Path, default=None, help="Workspace directory")
-    p_chk.add_argument("--profile", default=None, choices=["eco", "balanced", "series"], help="Override credit profile")
+    p_chk.add_argument("--profile", default=None, choices=["zero", "eco", "balanced", "series"], help="Override credit profile")
     p_chk.add_argument("--allow-over-budget", action="store_true", help="Allow over-budget run after user approval")
     p_chk.set_defaults(func=cmd_check)
 

@@ -1,8 +1,8 @@
 {
   "name": "auto-make-short",
   "displayName": "Auto Make Short",
-  "version": "1.6.0",
-  "description": "End-to-end automated vertical video studio (YouTube Shorts & dedicated <=15s One-Shot TikTok Basket) with interactive clip-format & multi-channel intake, Google Flow Credit Guard (0-20 cr/video + native Thai Flow speech), unbroken continuous Gemini TTS audio, responsive full-9:16 Thai RGBA overlays, auto high-CTR 9:16 thumbnails, 3-round visual QA loop, continuous EPISODE_LOG.md & CREDIT_LEDGER.md, and multi-channel YouTube Shorts Auto-Upload.",
+  "version": "2.0.0",
+  "description": "Clone-and-run automated vertical video studio (YouTube Shorts & <=15s One-Shot TikTok Basket) with auto-discovered workspace rules & skills (AGENTS.md + .agents/skills.json), 0-credit Zero-Flow real footage mode alongside Eco/Balanced/Series Credit Guard, unbroken smooth voiceovers across all 3 engines (Gemini TTS, Flow Voice, single-pass Edge-TTS), 7 Mood BGMs & 16 Studio SFX, mandatory follow + thought-provoking comment outro CTA, responsive 9:16 Thai overlays, high-CTR 9:16 thumbnails, all-shot visual QA (qa_all_shots.png), and multi-channel YouTube Shorts upload.",
   "author": {
     "name": "ThiraphongmZOZ",
     "url": "https://github.com/ThiraphongmZOZ"

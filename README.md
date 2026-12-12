@@ -1,9 +1,30 @@
-# Flow-OneshotVDO (`auto-make-short`)
+# Flow-OneshotVDO (`auto-make-short` v2.0)
 
-**One-Shot Automated Vertical Video Studio (YouTube Shorts & TikTok — 9:16, 1080×1920)**  
-Agent Skill + Antigravity Plugin + Google Flow Credit Guard (`10–20 cr/คลิป`) + Portable Python/FFmpeg Engine
+**Clone-and-Run Automated Vertical Video Studio (YouTube Shorts & `<= 15s` TikTok Basket — 9:16, 1080×1920)**  
+Auto-Discovered Workspace Rules (`AGENTS.md` + `.agents/skills.json`) + `0 cr` Zero-Flow / `10–20 cr` Eco Credit Guard + Unbroken Smooth Voiceover + **7 Mood BGMs & 16 SFX** + Portable Python/FFmpeg Engine
 
-ส่งแค่ **"หัวข้อ"** ให้ AI Agent แล้วระบบจะ **ถามประเภทคลิป** (คลิปสั้น / YouTube Shorts หลายซีนต่อเนื่อง / TikTok ปักตะกร้าพร้อมขอลิงก์สินค้า) → **คุมเครดิต Google Flow อัตโนมัติ** → **เจนวิดีโอ + เสียงพากย์ไทยธรรมชาติฟรี (`0 cr`) + ตัดฟุตเทจจริง** → **เรนเดอร์ซับไทยคมชัดไร้สระลอย** → **ตัดต่อมิกซ์เสียง + วนลูป QA ตรวจภาพ 6 เฟรม** → **บันทึกประวัติแยกหมวดหมู่ลง `EPISODE_LOG.md` และบัญชีเครดิต `CREDIT_LEDGER.md`** ครบจบในรอบเดียว!
+โคลน Repo นี้มาเปิดใน **Antigravity / Claude Code / Cursor / Codex** แล้วใช้งานได้ทันทีโดยไม่ต้องก๊อปปี้กฎเพิ่ม! ส่งแค่ **"หัวข้อ"** → ระบบจะ **ถามรูปแบบคลิป + โหมดเครดิต (รวมโหมด `0 เครดิต` หาฟุตเทจจริง 100%) + ช่องปลายทาง** → **เลือก BGM/SFX ให้เข้าอารมณ์เรื่อง** → **พากย์เสียงไทยต่อเนื่องไร้รอยตัด (`0 chops`)** → **ปิดท้ายด้วยชวนกดติดตาม + คำถามชวนคอมเมนต์** → **เรนเดอร์ซับ 9:16 + ภาพปก 9:16 + ตรวจภาพครบทุกช็อต (`qa_all_shots.png`)** → **บันทึก `EPISODE_LOG.md` & `CREDIT_LEDGER.md`** ครบจบในรอบเดียว!
+
+---
+
+## Quickstart: โคลนแล้วใช้งานได้เหมือนต้นฉบับทันที (3 ขั้นตอนจบใน 2 นาที!)
+
+> **ทำไมโคลน v2.0 แล้วใช้งานได้ทันที?** Repo นี้ใส่ไฟล์ **`.agents/skills.json`** และ **`AGENTS.md`** ไว้ที่รากโปรเจกต์แล้ว เมื่อโคลนและเปิดโฟลเดอร์ใน Antigravity / Claude Code / Cursor / Codex เอเจนต์จะโหลดสกิล กฎเสียงสมูท โหมด 0 เครดิต คลังเพลง 7 อารมณ์ และกติกาปิดท้ายคำถามชวนคอมเมนต์ให้อัตโนมัติตั้งแต่ข้อความแรก!
+
+```bash
+# 1. โคลน Repo
+git clone https://github.com/ThiraphongmZOZ/Flow-OneshotVDO.git
+cd Flow-OneshotVDO
+
+# 2. รันตัวติดตั้งคลิกเดียว (ลงแพ็กเกจ + โหลดฟอนต์ไทย + สร้าง 7 BGM & 16 SFX + ตั้งค่า config.json + รัน --doctor)
+setup.bat          # Windows
+./setup.sh         # macOS / Linux
+
+# 3. เปิดโฟลเดอร์ Flow-OneshotVDO เป็น Workspace ใน Antigravity แล้วพิมพ์หัวข้อสั่งทำคลิปได้เลย!
+# ตัวอย่าง: "ทำคลิปเรื่อง หน้ากากธรรมดาใส่ซ้อน 2 ชั้น กัน PM2.5 ได้จริงไหม?"
+```
+
+*(เคล็ดลับเสียงไทยธรรมชาติ 100%: ตอนตัวช่วย `setup.bat` ถามหา **Gemini API Key** แนะนำวางคีย์ฟรีจาก [Google AI Studio](https://aistudio.google.com/apikey) เพื่อใช้เสียง **Gemini 2.5 Flash TTS** แบบต่อเนื่อง `0 chops` — แต่ถ้ายังไม่ใส่ ระบบจะสลับใช้ **Continuous Single-Pass Edge-TTS** หรือ **Google Flow Voice** ที่แก้ให้นุ่มเนียนไม่ตัดหางเสียงแล้วเช่นกัน!)*
 
 ```mermaid
 flowchart LR
@@ -215,20 +236,39 @@ python skills/auto-make-short/scripts/setup_config.py --workspace ./my-shorts-st
 
 | ฟีเจอร์ | รายละเอียด |
 | :--- | :--- |
-| **เสียงพากย์ไทยต่อเนื่องไร้รอยตัด (`0 chops`)** | `align_voice_audio.py` ใช้ **Unbroken Continuous Audio Mode (`1.20x`)** + Adaptive Silence Fallback (`-34dB → -28dB`) เก็บเสียงยาวต่อเนื่อง 1 แทร็ก วางจุดตัดภาพกึ่งกลางช่วงหายใจจริง หางเสียงภาษาไทยไม่ขาดตอนเปลี่ยนซีน |
+| **เสียงพากย์ไทยต่อเนื่องไร้รอยตัดทุกเอนจิน (`0 chops`)** | ทั้ง **Gemini 2.5 Flash TTS (`1.20x`)**, **Continuous Single-Pass `edge-tts`** และ **Google Flow Voice (`stitch_flow_voices.py` เฟดนุ่ม `-46dB` + tail cushion)** เก็บหางเสียงภาษาไทยครบทุกพยางค์ ไม่ขาดตอนเปลี่ยนซีน |
+| **คลัง BGM 7 อารมณ์ + 16 SFX ปลอดลิขสิทธิ์** | เลือกอารมณ์ด้วย `"bgm_mood"` ใน `manifest.json` (`tech`, `exciting`, `fun`, `calm`, `mystery`, `dramatic`, `happy`) + เอฟเฟกต์เสียง 16 แบบ สังเคราะห์อัตโนมัติในเครื่อง 100% |
+| **โหมดฟรี `0 เครดิต (Zero-Flow)`** | หาฟุตเทจจริง 4K/HD (`yt_clip`) + อัดหน้าจอเว็บจริง (`screen_video`) 100% ไม่เสียเครดิต Google Flow และไม่ติดป้าย AI (`yt_contains_synthetic_media: false`) |
 | **Responsive Full-9:16 Overlays** | `render_overlays.py` จัดซับ กล่อง Hook และป้าย Badge กึ่งกลางสมมาตร (`50%`) เต็มจอ 9:16 พร้อมเงาไล่ระดับเนียนจรดขอบล่างไร้เส้นตัด, Progress Bar ชิดขอบบน และแก้บั๊กขอบ 16px ของ Chrome Headless บน Windows |
 | **สร้างภาพปก 9:16 อัตโนมัติ (`0 cr`)** | `render_thumbnail.py` ดึงเฟรมตัวเอกที่คมชัดที่สุดมาทำภาพปก `1080×1920` JPEG (`< 2 MB`) หัวข้อใหญ่ชัดเจนไม่รก พร้อมอัปโหลดขึ้น YouTube Studio Desktop, YouTube API v3 (`thumbnails.set`), TikTok และ Reels |
 | **แยกโฟลว์ TikTok ปักตะกร้า (`<= 15 วิ`)** | แยกกฎ QA (`6.5–16.5s`), ชุด SFX สนุก + BGM คึกคัก, รองรับใส่บทพูดไทยตรงๆ ใน Google Flow (`Veo 3.1 - Lite 8s` = **`10 cr/คลิป`**) และโฟลเดอร์ส่งออก `05_EXPORTS_READY/TikTok_Basket/` ออกจาก YouTube Shorts ชัดเจน |
-| **กฎปิดท้ายไม่เอ่ยชื่อช่อง (Channel-Agnostic)** | ปิดท้ายคลิปกระชับด้วยการชวน **กดติดตาม + ทิ้งคำถามชวนคิด 1 ข้อ** โดยไม่เอ่ยชื่อช่องในเสียง/ซับ เพื่อให้คลิปกระชับและลงข้ามช่องหรือข้ามแพลตฟอร์มได้ทันที |
-| **Visual QA Loop + บันทึกประวัติอัตโนมัติ** | ตรวจสเปก + สร้าง `qa_contact_sheet.png` 6 เฟรม + ตรวจลายน้ำทุกตอน แล้วอัปเดต `EPISODE_LOG.md`, `CREDIT_LEDGER.md` และ `Content_Tracker.csv` อัตโนมัติ |
+| **กฎปิดท้ายชวนคอมเมนต์ + ไม่เอ่ยชื่อช่อง** | ปิดท้ายคลิปทุกตอนด้วย **กดติดตาม + คำถามชวนคิด 1 ข้อ** โดยไม่เอ่ยชื่อช่อง และตรวจเช็กอัตโนมัติผ่าน `qa_check.py -> outro_cta_check` |
+| **All-Shot Visual QA (`qa_all_shots.png`)** | ตรวจสเปก + สร้างทั้ง `qa_contact_sheet.png` (Safe Zone 6 เฟรม) และ **`qa_all_shots.png` (เช็กลายน้ำ/ตัวหนังสือครบทุกช็อต `1..N`)** แล้วอัปเดต `EPISODE_LOG.md`, `CREDIT_LEDGER.md` และ `Content_Tracker.csv` อัตโนมัติ |
 
 ---
 
-## ระบบประหยัดเครดิต Google Flow (`10–20 cr/คลิป`)
+## คลังดนตรี BGM 7 อารมณ์ & 16 SFX (สังเคราะห์ปลอดลิขสิทธิ์อัตโนมัติ)
+
+เลือกใส่ `"bgm_mood"` ใน `manifest.json` ให้ตรงอารมณ์ของเรื่องได้เลย:
+
+| `bgm_mood` | ไฟล์ใน `04_SHARED_ASSETS/BGM/` | เหมาะกับแนวเนื้อหา | SFX แนะนำที่เข้ากัน |
+| :---: | :--- | :--- | :--- |
+| **`tech`** | `tech_pulse_default.wav` | เทคโนโลยี, AI, ความรู้ทั่วไป | `whoosh`, `pop`, `ding`, `glitch_zap`, `click` |
+| **`exciting`** | `exciting_action.wav` | ตื่นเต้น, ข่าวด่วน, เร่งจังหวะ, แข่งขัน | `whoosh`, `riser`, `boom_impact`, `swoosh_snap`, `pop_double` |
+| **`fun`** | `tiktok_upbeat_fun.wav` | สนุกสนาน, ปักตะกร้า TikTok, รีวิวของใช้ | `boing`, `pop_double`, `sparkle`, `cash_register`, `swoosh_snap` |
+| **`calm`** | `calm_ambient.wav` | สงบ, สุขภาพ, จิตวิทยา, การนอน, ธรรมชาติ | `chime_calm`, `pop`, `ding`, `whoosh` |
+| **`mystery`** | `mystery_suspense.wav` | ลึกลับ, สืบสวน, ทำไมถึงเป็นแบบนี้?, เรื่องแปลก | `mystery_chime`, `tick_clock`, `riser`, `vinyl_stop` |
+| **`dramatic`** | `dramatic_cinematic.wav` | ดราม่า, เตือนภัย, สถิติช็อก, ประวัติศาสตร์ | `boom_impact`, `riser`, `vinyl_stop`, `tick_clock` |
+| **`happy`** | `happy_lifestyle.wav` | สดใส, สัตว์เลี้ยง, อาหาร, เคล็ดลับชีวิตประจำวัน | `pop`, `sparkle`, `ding`, `boing` |
+
+---
+
+## ระบบประหยัดเครดิต Google Flow (`0 cr` ถึง `75 cr/คลิป`)
 
 | โหมด (`credit_profile`) | ใช้เป็นค่าเริ่มต้นกับ | เพดานคลิป Flow | งบเครดิต/ตอน | วิธีทำให้งบต่ำแต่ภาพสวยคม |
 | :--- | :--- | :---: | :---: | :--- |
-| **`eco`** *(แนะนำ)* | คลิปสั้นทั่วไป, TikTok ปักตะกร้า | สูงสุด 2 คลิป | **10–20 cr** | เจน `Veo 3.1 - Lite` (`8s`, `720p`, `count: 1` = `10 cr`) เฉพาะ Hook + Hero → ตัดครึ่งหลังด้วย `flow_slice` (`0 cr`) + ฟุตเทจจริง/อัดจอ (`0 cr`) + เสียง Flow (`0 cr`) |
+| **`zero`** *(ฟรี 0 เครดิต)* | ความรู้, ข่าว, กระแส, สุขภาพ | **0 คลิป** | **`0 cr`** | หาฟุตเทจจริง 4K/HD (`yt_clip`) + อัดหน้าจอเว็บจริง (`screen_video`) 100% ไม่ติดป้าย AI + ตรวจลายน้ำทุกช็อตผ่าน `qa_all_shots.png` |
+| **`eco`** *(แนะนำไฮบริด)* | คลิปสั้นทั่วไป, TikTok ปักตะกร้า | สูงสุด 2 คลิป | **10–20 cr** | เจน `Veo 3.1 - Lite` (`8s`, `720p`, `count: 1` = `10 cr`) เฉพาะ Hook + Hero → ตัดครึ่งหลังด้วย `flow_slice` (`0 cr`) + ฟุตเทจจริง/อัดจอ (`0 cr`) |
 | **`balanced`** | คลิปเปิดตัวสินค้าสำคัญ | สูงสุด 3 คลิป | **20–35 cr** | ผสม `Veo 3.1 - Lite 8s` + `Omni 1.2 Flash 5s` สูงสุด 1 ช็อต |
 | **`series`** | YT Shorts หลายซีนต่อเนื่อง | สูงสุด 5 คลิป | **40–75 cr** | ล็อกตัวละครด้วย `flow_character` + คุม `Omni 1.2 Flash` ไม่เกิน `8s` (กันเรต 2 เท่าช่วง `11–15s`) |
 
@@ -281,17 +321,20 @@ python skills/auto-make-short/scripts/upload_youtube.py upload ./my-shorts-studi
 
 ```text
 Flow-OneshotVDO/
-├── README.md                                # คู่มือตั้ง Config และใช้งานแบบ Step-by-Step
-├── config.example.json                      # ไฟล์ตัวอย่าง Config (คัดลอกและปรับได้ทันที)
-├── plugin.json                              # Antigravity Plugin manifest (v1.6.0)
+├── AGENTS.md                                # กฎ Always-On โหลดอัตโนมัติทันทีเมื่อโคลน Repo เปิดใน Antigravity/Claude/Cursor
+├── .agents/skills.json                      # ชี้ให้ Antigravity ค้นพบสกิล auto-make-short อัตโนมัติตั้งแต่โคลน
+├── setup.bat / setup.sh                     # สคริปต์ติดตั้งคลิกเดียว (pip + init_studio + config wizard + --doctor)
+├── README.md                                # คู่มือ Clone-and-Run Quickstart และตาราง BGM 7 อารมณ์ / 16 SFX
+├── config.example.json                      # ไฟล์ตัวอย่าง Config (รวมโหมด zero 0 cr และ bgm_moods 7 อารมณ์)
+├── plugin.json                              # Antigravity Plugin manifest (v2.0.0)
 ├── assets/logo.svg                          # Square high-contrast plugin logo
-├── rules/AGENTS.md                          # กฎคุณภาพ, Intake, Outro ไม่เอ่ยชื่อช่อง และวินัยประหยัดเครดิต
+├── rules/AGENTS.md                          # กฎสำหรับโหมดติดตั้งแบบ Antigravity Plugin (ซิงก์ตรงกับ AGENTS.md)
 ├── skills/auto-make-short/
-│   ├── SKILL.md                             # Runbook ผลิตคลิปอัตโนมัติครบวงจร + QA Loop
+│   ├── SKILL.md                             # Runbook ผลิตคลิปอัตโนมัติครบวงจร v2.0 + All-Shot QA Loop
 │   ├── references/                          # CLIP_FORMATS, CREDIT_OPTIMIZATION, YOUTUBE_UPLOAD, VIDEO_CREATION_RULES, COPYRIGHT, QA, SCHEMA
-│   └── scripts/                             # setup_config, init_studio, credit_guard, align_voice_audio, render_overlays, render_thumbnail, compose_video, upload_youtube, qa_check...
+│   └── scripts/                             # setup_config, init_studio, credit_guard, generate_voice_srt, align_voice_audio, stitch_flow_voices, synth_audio_pack, render_overlays, render_thumbnail, compose_video, upload_youtube, qa_check...
 ├── templates/                               # EPISODE_LOG.md, Script_HCBR_Template.md, Content_Tracker.csv, studio_dashboard.html
-├── examples/sample_manifest.json            # ตัวอย่าง manifest.json โหมด Eco 10 เครดิต + flow_slice
+├── examples/sample_manifest.json            # ตัวอย่าง manifest.json
 └── LICENSE                                  # MIT License
 ```
 

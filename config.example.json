@@ -28,7 +28,16 @@
     "bgm_volume_db": -24.0,
     "sfx_volume_db": -14.0,
     "flow_ambient_volume_db": -18.0,
-    "default_bgm": "04_SHARED_ASSETS/BGM/tech_pulse_default.wav"
+    "default_bgm": "04_SHARED_ASSETS/BGM/tech_pulse_default.wav",
+    "bgm_moods": {
+      "tech": "04_SHARED_ASSETS/BGM/tech_pulse_default.wav",
+      "exciting": "04_SHARED_ASSETS/BGM/exciting_action.wav",
+      "fun": "04_SHARED_ASSETS/BGM/tiktok_upbeat_fun.wav",
+      "calm": "04_SHARED_ASSETS/BGM/calm_ambient.wav",
+      "mystery": "04_SHARED_ASSETS/BGM/mystery_suspense.wav",
+      "dramatic": "04_SHARED_ASSETS/BGM/dramatic_cinematic.wav",
+      "happy": "04_SHARED_ASSETS/BGM/happy_lifestyle.wav"
+    }
   },
   "flow_mcp": {
     "enabled": true,
@@ -50,6 +59,14 @@
     "enforce_count_one": true,
     "block_omni_over_10s": true,
     "profiles": {
+      "zero": {
+        "label": "ฟรี 0 เครดิต (Zero-Flow — ฟุตเทจจริง/อัดจอ 100% ไม่ติดป้าย AI)",
+        "max_ai_video_shots": 0,
+        "max_credits_per_episode": 0,
+        "max_retries_per_episode": 0,
+        "allowed_models": [],
+        "preferred_model": "none"
+      },
       "eco": {
         "label": "ประหยัดสุด (Eco — 10-20 cr/คลิป)",
         "max_ai_video_shots": 2,

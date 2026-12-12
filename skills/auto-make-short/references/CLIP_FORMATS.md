@@ -6,15 +6,22 @@ When the user triggers `auto-make-short` with a topic, use this blueprint to cla
 
 ## 1. Interactive Pre-Flight Intake Rules
 
-### Step A — Format Selection Question
-If the user provides a topic **without** clearly specifying the clip format, **STOP before scripting or generating any media** and ask them to pick a format (use `ask_question` when available, or numbered choices in chat):
+### Step A — Format & Credit Mode Selection Question
+If the user provides a topic **without** clearly specifying the clip format or credit mode, **STOP before scripting or generating any media** and ask them in ONE concise prompt (`ask_question` or numbered choices):
 
-1. **คลิปสั้นทั่วไป (`short_standard`)** — 30–40 วินาที, Hybrid (Google Flow 2–4 ช็อตฮีโร่ + ฟุตเทจจริง/อัดจอ) โพสต์ได้ทั้ง YouTube Shorts & TikTok
+**1. รูปแบบคลิป (`clip_format`):**
+1. **คลิปสั้นทั่วไป (`short_standard`)** — 35–46 วินาที, โพสต์ได้ทั้ง YouTube Shorts & TikTok
 2. **คลิป YouTube Shorts หลายซีนต่อเนื่อง (`yt_shorts_series`)** — 35–55 วินาที, เล่าเรื่องต่อเนื่อง 4–8 ซีนด้วย Google Flow ล็อกตัวละคร/แสง/สไตล์เดียวกันตลอดเรื่อง (เน้น Stay-to-Watch & AVD)
 3. **คลิป TikTok ปักตะกร้า One-Shot (`tiktok_affiliate` — แยกโฟลว์เฉพาะ!)** — **ไม่เกิน 15 วินาที (`8–15s`)**, จบในคลิปเดียว สนุก แอ็กชันเร็ว เอฟเฟกต์เสียงจัดเต็ม (`boing`, `sparkle`, `cash_register`, `swoosh_snap` + `tiktok_upbeat_fun.wav`) ส่งออกแยกโฟลเดอร์ `05_EXPORTS_READY/TikTok_Basket/` รองรับใส่บทพูดไทยลง Prompt Google Flow ตรงๆ (`flow_native`) หรือสลับพากย์ไทยไว `1.28x` อัตโนมัติ
 4. **กำหนดเอง (`custom`)** — ระบุความยาว แพลตฟอร์ม จำนวนซีน หรือสไตล์เฉพาะที่ต้องการ
 
-*Smart Skip Rule:* If the user's message ALREADY states the format clearly (e.g., *"ทำคลิป TikTok ปักตะกร้า เรื่อง..."* or *"ทำคลิป YouTube Shorts หลายซีนต่อเนื่อง เรื่อง..."*), do **NOT** re-ask Step A — go straight to Step B (if needed) or Stage 1.
+**2. โหมดเครดิต Google Flow (`credit_profile`):**
+1. **`zero` — ฟรี `0 เครดิต` (Zero-Flow)** *(แนะนำสายความรู้/ข่าว/กระแส)* — หาฟุตเทจจริง 4K/HD (`yt_clip`) + อัดหน้าจอเว็บจริง (`screen_video`) 100%, เสีย `0 cr`, ไม่ติดป้าย AI (`yt_contains_synthetic_media: false`)
+2. **`eco` — ประหยัดสุด (`10–20 cr/คลิป`)** — เจน Flow 1–2 ช็อตฮีโร่ + ตัดแบ่งครึ่งหลัง (`flow_slice`, `0 cr`) + ฟุตเทจจริง
+3. **`balanced` — สมดุล (`20–35 cr/คลิป`)** — เจน Flow 2–3 ช็อต
+4. **`series` — ซีรีส์ (`40–75 cr/คลิป`)** — เจน Flow 4–5 ซีนล็อกตัวละคร
+
+*Smart Skip Rule:* If the user's message ALREADY states the format or credit mode clearly (e.g., *"ทำคลิปสั้นโหมด 0 เครดิต เรื่อง..."* or *"ทำคลิป TikTok ปักตะกร้า เรื่อง..."*), do **NOT** re-ask that field — go straight to Step B (if needed) or Stage 1.
 
 ### Step B — Mandatory Product Link Gate (For `tiktok_affiliate` Only)
 Whenever the chosen format is `tiktok_affiliate`:

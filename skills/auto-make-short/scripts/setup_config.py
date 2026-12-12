@@ -36,9 +36,10 @@ VOICE_PRESETS = [
 ]
 
 PROFILE_CHOICES = [
-    ("1", "eco", "ประหยัดสุด (Eco): 10–20 cr/คลิป (สูงสุด 2 คลิป Flow + ตัด 2 ช็อต/คลิป) [แนะนำ]"),
-    ("2", "balanced", "สมดุลคุณภาพ-งบ (Balanced): 20–35 cr/คลิป (สูงสุด 3 คลิป Flow)"),
-    ("3", "series", "ซีรีส์หลายซีนต่อเนื่อง (Series): 40–75 cr/คลิป (สูงสุด 5 คลิป Flow ล็อกตัวละคร)"),
+    ("1", "zero", "ฟรี 0 เครดิต (Zero-Flow): 0 cr/คลิป (หาฟุตเทจจริง 4K/HD + อัดหน้าจอ 100% ไม่ติดป้าย AI) [ประหยัดสุด!]"),
+    ("2", "eco", "ประหยัดสุด (Eco): 10–20 cr/คลิป (สูงสุด 2 คลิป Flow + ตัด 2 ช็อต/คลิป) [แนะนำสายไฮบริด]"),
+    ("3", "balanced", "สมดุลคุณภาพ-งบ (Balanced): 20–35 cr/คลิป (สูงสุด 3 คลิป Flow)"),
+    ("4", "series", "ซีรีส์หลายซีนต่อเนื่อง (Series): 40–75 cr/คลิป (สูงสุด 5 คลิป Flow ล็อกตัวละคร)"),
 ]
 
 
@@ -286,8 +287,8 @@ def run_interactive_wizard(ws: Path) -> int:
     print("\n[3/7] โหมดคุมเครดิตหลัก (ป้องกันเครดิตไหลอัตโนมัติ):")
     for num, key, desc in PROFILE_CHOICES:
         print(f"  {num}) {desc}")
-    default_pnum = next((n for n, k, _ in PROFILE_CHOICES if k == cur_prof), "1")
-    prof_pick = ask("  เลือก (1-3)", default_pnum)
+    default_pnum = next((n for n, k, _ in PROFILE_CHOICES if k == cur_prof), "2")
+    prof_pick = ask("  เลือก (1-4)", default_pnum)
     chosen_prof = next((k for n, k, _ in PROFILE_CHOICES if prof_pick in (n, k)), "eco")
     cfg["credit_budget"]["default_profile"] = chosen_prof
 
@@ -374,7 +375,7 @@ def main():
     parser.add_argument("--show", action="store_true", help="Display current config.json summary (keys masked)")
     parser.add_argument("--quick", action="store_true", help="Non-interactive mode: apply CLI flags or recommended Eco defaults")
     parser.add_argument("--plan", choices=["standard", "ultra"], default=None, help="Google Flow plan tier")
-    parser.add_argument("--profile", choices=["eco", "balanced", "series"], default=None, help="Default credit budget profile")
+    parser.add_argument("--profile", choices=["zero", "eco", "balanced", "series"], default=None, help="Default credit budget profile")
     parser.add_argument("--daily-limit", type=int, default=None, help="Daily Flow credit cap")
     parser.add_argument("--monthly-limit", type=int, default=None, help="Monthly Flow credit cap")
     parser.add_argument("--voice", default=None, help="Flow preset voice (e.g. voices/achird, voices/fenrir, voices/aoede)")

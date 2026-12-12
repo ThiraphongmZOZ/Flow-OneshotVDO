@@ -10,12 +10,31 @@ import argparse
 import csv
 import json
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
-from _common import load_config, resolve_workspace
+from _common import SCRIPTS_DIR, load_config, resolve_workspace
 from credit_guard import get_episode_credits
 from log_episode import infer_clip_format, upsert_from_episode_dir
+
+BGM_MOOD_MAP = {
+    "tech": "04_SHARED_ASSETS/BGM/tech_pulse_default.wav",
+    "exciting": "04_SHARED_ASSETS/BGM/exciting_action.wav",
+    "action": "04_SHARED_ASSETS/BGM/exciting_action.wav",
+    "fun": "04_SHARED_ASSETS/BGM/tiktok_upbeat_fun.wav",
+    "upbeat": "04_SHARED_ASSETS/BGM/tiktok_upbeat_fun.wav",
+    "tiktok": "04_SHARED_ASSETS/BGM/tiktok_upbeat_fun.wav",
+    "calm": "04_SHARED_ASSETS/BGM/calm_ambient.wav",
+    "chill": "04_SHARED_ASSETS/BGM/calm_ambient.wav",
+    "relax": "04_SHARED_ASSETS/BGM/calm_ambient.wav",
+    "mystery": "04_SHARED_ASSETS/BGM/mystery_suspense.wav",
+    "suspense": "04_SHARED_ASSETS/BGM/mystery_suspense.wav",
+    "dramatic": "04_SHARED_ASSETS/BGM/dramatic_cinematic.wav",
+    "cinematic": "04_SHARED_ASSETS/BGM/dramatic_cinematic.wav",
+    "happy": "04_SHARED_ASSETS/BGM/happy_lifestyle.wav",
+    "lifestyle": "04_SHARED_ASSETS/BGM/happy_lifestyle.wav",
+}
 
 
 def run_ffmpeg(args: list[str]) -> None:
@@ -95,9 +114,14 @@ def render_shot_segment(asset_path: Path, overlay_path: Path, duration: float, m
 def build_audio_mix(ws: Path, voice_mp3: Path, footage_dir: Path, manifest: dict, timings: list[dict], total_dur: float, cfg: dict, out_audio: Path) -> None:
     audio_mode = (manifest.get("audio_mode") or "voiceover_mix").lower()
     is_tiktok_basket = infer_clip_format(manifest) == "tiktok_affiliate"
-    default_bgm = "04_SHARED_ASSETS/BGM/tiktok_upbeat_fun.wav" if is_tiktok_basket else cfg["audio_mix"]["default_bgm"]
+    bgm_mood = str(manifest.get("bgm_mood") or "").strip().lower()
+    mood_bgm = BGM_MOOD_MAP.get(bgm_mood)
+    default_bgm = mood_bgm or ("04_SHARED_ASSETS/BGM/tiktok_upbeat_fun.wav" if is_tiktok_basket else cfg["audio_mix"]["default_bgm"])
     bgm_rel = manifest.get("bgm") or default_bgm
     bgm_path = ws / bgm_rel
+    # Auto-synthesize full v2 audio pack if any requested mood BGM or SFX file is missing
+    if not bgm_path.exists() or not (ws / "04_SHARED_ASSETS" / "SFX" / "boom_impact.wav").exists():
+        subprocess.run([sys.executable, str(SCRIPTS_DIR / "synth_audio_pack.py"), "--workspace", str(ws)], check=False)
     if not bgm_path.exists():
         bgm_path = ws / cfg["audio_mix"]["default_bgm"]
     bgm_db = float(manifest.get("bgm_volume_db", -22.5 if is_tiktok_basket else cfg["audio_mix"]["bgm_volume_db"]))

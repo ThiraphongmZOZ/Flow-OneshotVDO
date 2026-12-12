@@ -15,9 +15,9 @@ from _common import resolve_workspace
 from log_episode import VALID_FORMATS, normalize_clip_format, upsert_episode_log
 
 FORMAT_LABELS = {
-    "short_standard": "คลิปสั้นทั่วไป (Standard Short — 30–40 วิ, Hybrid)",
+    "short_standard": "คลิปสั้นทั่วไป (Standard Short — 30–45 วิ, Zero-Flow 0 cr หรือ Hybrid)",
     "yt_shorts_series": "คลิป YouTube Shorts หลายซีนต่อเนื่อง (Multi-Scene Series — 35–55 วิ)",
-    "tiktok_affiliate": "คลิป TikTok ปักตะกร้า (TikTok Affiliate — 25–38 วิ)",
+    "tiktok_affiliate": "คลิป TikTok ปักตะกร้า One-Shot (TikTok Affiliate — <= 15 วิ)",
     "custom": "กำหนดเอง (Custom Format)",
 }
 
@@ -26,6 +26,8 @@ STORYBOARD_STARTER = """# {ep_id} — {title}
 ## Episode Brief
 - **Episode ID:** {ep_id}
 - **Clip Format:** `{clip_format}` — {format_label}
+- **Credit Profile:** `[ ] zero (0 cr ฟุตเทจจริง 100%)` | `[ ] eco (10-20 cr)` | `[ ] balanced (20-35 cr)` | `[ ] series (40-75 cr)`
+- **BGM Mood:** `[ ] tech` | `[ ] exciting` | `[ ] fun` | `[ ] calm` | `[ ] mystery` | `[ ] dramatic` | `[ ] happy`
 - **Pillar:** `[ ] 1_Gadget_Affiliate` | `[ ] 2_AI_Trick` | `[ ] 3_Tech_Story` | `[ ] 4_Custom`
 - **Target Duration:** {duration_hint}
 - **Hook Headline (0–4s):** `...`
@@ -38,22 +40,24 @@ STORYBOARD_STARTER = """# {ep_id} — {title}
 
 | Shot | Time | Part | Spoken Line (Subtitle) | Visual / Footage Plan | Source | Visual Cue & SFX |
 | :---: | :---: | :---: | :--- | :--- | :--- | :--- |
-| 1 | 00:00–00:03 | H | | | | Whoosh |
-| 2 | 00:03–00:07 | H | | | | Pop |
-| 3 | 00:07–00:11 | C | | | | |
-| 4 | 00:11–00:15 | B | | | | Vinyl stop / Ding |
-| 5 | 00:15–00:20 | R | | | | |
+| 1 | 00:00–00:04 | H | | | | whoosh / boom_impact |
+| 2 | 00:04–00:08 | C | | | | pop |
+| 3 | 00:08–00:12 | C | | | | none |
+| 4 | 00:12–00:16 | B | | | | vinyl_stop / glitch_zap |
+| 5 | 00:16–00:21 | R | | | | ding / mystery_chime |
+| ... | ... | R (CTA) | กดติดตามไว้เลยครับ + [1 คำถามชวนคิดให้คนดูคอมเมนต์ ห้ามพูดชื่อช่อง!] | | | pop |
 """
 
-VOICE_STARTER = """# 1 subtitle beat per line (30-65 characters recommended, max 120 chars for flow_voice_preview)
+VOICE_STARTER = """# 1 subtitle beat per line (35-65 characters recommended, max 120 chars for flow_voice_preview)
 # Lines starting with # are ignored automatically.
+# MANDATORY OUTRO RULE: Never mention the channel name. Always end the final line with a Follow prompt (กดติดตาม) + 1 thought-provoking question for comments!
 
 """
 
 DURATION_HINTS = {
-    "short_standard": "30–40 seconds (9–12 shots)",
+    "short_standard": "35–46 seconds (9–10 shots)",
     "yt_shorts_series": "35–55 seconds (4–8 continuous scenes)",
-    "tiktok_affiliate": "25–38 seconds (7–10 fast conversion shots)",
+    "tiktok_affiliate": "8–15 seconds (1–2 high-activity One-Shot clips)",
     "custom": "Custom duration / scenes",
 }
 

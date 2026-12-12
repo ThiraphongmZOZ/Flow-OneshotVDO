@@ -77,6 +77,67 @@ def build_contact_sheet(mp4_path: Path, duration: float, out_png: Path, num_fram
     return out_png
 
 
+def build_all_shots_sheet(mp4_path: Path, timings_lines: list[dict], out_png: Path) -> Path | None:
+    """Build a grid showing the exact midpoint of EVERY shot (1..N) in the final 9:16 video
+    so visual QA catches watermarks, baked English text, or off-center crops on every single shot."""
+    if not timings_lines:
+        return None
+    n = len(timings_lines)
+    cols = min(5, max(1, n))
+    rows = (n + cols - 1) // cols
+    tw, th, pad = 270, 480, 10
+    sheet = Image.new("RGB", (cols * tw + (cols + 1) * pad, rows * th + (rows + 1) * pad + 44), (15, 23, 42))
+    draw = ImageDraw.Draw(sheet)
+    font_head, font_tag = load_ui_font(18), load_ui_font(16)
+    draw.text((pad, 11), f"ALL-SHOT AUDIT ({n} shots): Check every shot for watermarks, text clashes & framing", fill=(248, 250, 252), font=font_head)
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        for i, line in enumerate(timings_lines):
+            c_start = float(line.get("clip_start", line.get("start", 0.0)))
+            c_end = float(line.get("clip_end", line.get("end", c_start + 1.0)))
+            mid = max(0.1, 0.5 * (c_start + c_end))
+            frame_png = tmp / f"s_{i+1:02d}.png"
+            subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{mid:.3f}", "-i", str(mp4_path), "-frames:v", "1", str(frame_png)], check=True)
+            im = Image.open(frame_png).resize((tw, th), Image.Resampling.LANCZOS)
+            r, c = divmod(i, cols)
+            x, y = pad + c * (tw + pad), 44 + pad + r * (th + pad)
+            sheet.paste(im, (x, y))
+            draw.rectangle([x + 6, y + 6, x + 150, y + 30], fill=(15, 23, 42))
+            draw.text((x + 12, y + 8), f"S{i+1:02d} @ {mid:04.1f}s", fill=(250, 204, 21), font=font_tag)
+    sheet.save(out_png, "PNG")
+    return out_png
+
+
+def check_outro_engagement(ep_dir: Path, is_tiktok_basket: bool) -> dict:
+    """Check whether the final spoken line ends with a follow prompt & comment/question CTA."""
+    script_path = ep_dir / "voiceover_script.txt"
+    if not script_path.exists():
+        return {"checked": False, "passed": True, "warning": ""}
+    lines = [ln.strip() for ln in script_path.read_text(encoding="utf-8-sig").splitlines() if ln.strip() and not ln.strip().startswith("#")]
+    if not lines:
+        return {"checked": False, "passed": True, "warning": ""}
+    last_line = lines[-1]
+    if is_tiktok_basket:
+        return {"checked": True, "passed": True, "last_line": last_line, "warning": ""}
+    q_markers = ("?", "ไหม", "มั้ย", "หรือเปล่า", "แบบไหน", "ยังไง", "อย่างไร", "เคย", "คอมเมนต์", "เม้นต์", "เม้น", "บอกกัน", "แชร์", "คิดเห็น", "comment", "share")
+    follow_markers = ("ติดตาม", "ซับ", "ฟอล", "follow", "subscribe")
+    has_q = any(m in last_line.lower() for m in q_markers)
+    has_follow = any(m in last_line.lower() for m in follow_markers)
+    warn_parts = []
+    if not has_q:
+        warn_parts.append("Final line lacks a thought-provoking question or comment prompt")
+    if not has_follow:
+        warn_parts.append("Final line lacks a Follow/Subscribe cue (e.g. กดติดตาม)")
+    return {
+        "checked": True,
+        "passed": len(warn_parts) == 0,
+        "has_question_or_comment_cta": has_q,
+        "has_follow_cta": has_follow,
+        "last_line": last_line,
+        "warning": "; ".join(warn_parts),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run Quality Gate technical check and build 6-frame QA contact sheet")
     parser.add_argument("episode_dir", type=Path, help="Episode directory")
@@ -143,10 +204,12 @@ def main():
         issues.append(f"Clip too long ({duration:.2f}s > {max_dur}s)")
 
     timings_path = ep_dir / "02_audio_and_srt" / "timings.json"
+    timings_lines = []
     if timings_path.exists():
         tdata = json.loads(timings_path.read_text(encoding="utf-8"))
-        max_shot = max((float(x["clip_duration"]) for x in tdata.get("lines", [])), default=0.0)
-        metrics.update({"max_shot_duration_sec": round(max_shot, 2), "shot_count": len(tdata.get("lines", []))})
+        timings_lines = tdata.get("lines", [])
+        max_shot = max((float(x["clip_duration"]) for x in timings_lines), default=0.0)
+        metrics.update({"max_shot_duration_sec": round(max_shot, 2), "shot_count": len(timings_lines)})
         if max_shot > max_single_shot:
             issues.append(f"Shot exceeds max duration ({max_shot:.2f}s > {max_single_shot}s)")
 
@@ -163,15 +226,32 @@ def main():
 
     contact_sheet = ep_dir / "qa_contact_sheet.png"
     build_contact_sheet(mp4_path, duration, contact_sheet, int(qa_cfg.get("contact_sheet_frames", 6)))
+    all_shots_sheet = build_all_shots_sheet(mp4_path, timings_lines, ep_dir / "qa_all_shots.png")
+    outro_check = check_outro_engagement(ep_dir, is_tiktok_basket)
+    warnings = []
+    if outro_check.get("warning"):
+        warnings.append(f"OUTRO CTA: {outro_check['warning']} (last line: \"{outro_check.get('last_line', '')}\")")
 
     passed = len(issues) == 0
-    report = {"passed_technical": passed, "issues": issues, "metrics": metrics, "contact_sheet": str(contact_sheet)}
+    report = {
+        "passed_technical": passed,
+        "issues": issues,
+        "warnings": warnings,
+        "outro_cta_check": outro_check,
+        "metrics": metrics,
+        "contact_sheet": str(contact_sheet),
+        "all_shots_sheet": str(all_shots_sheet) if all_shots_sheet else "",
+    }
     (ep_dir / "qa_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print("QA RESULT:", "PASS" if passed else f"FAIL ({len(issues)} issue(s))")
     for iss in issues:
-        print(f"  - {iss}")
-    print(f"Contact Sheet: {contact_sheet}")
+        print(f"  - [FAIL] {iss}")
+    for w in warnings:
+        print(f"  - [WARN] {w}")
+    print(f"Contact Sheet  : {contact_sheet}")
+    if all_shots_sheet:
+        print(f"All-Shot Audit : {all_shots_sheet}")
     if not passed:
         sys.exit(2)
 

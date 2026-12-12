@@ -1,6 +1,6 @@
 """
-Synthesize 100% royalty-free starter SFX (whoosh, pop, ding, riser, vinyl_stop, click)
-and a warm low-passed Tech Ambient BGM loop into <workspace>/04_SHARED_ASSETS/.
+Synthesize 100% royalty-free Studio SFX (16 effects across transitions, drama, mystery, calm, tech & fun)
+and 7 Mood-Based BGM loops (tech, exciting, fun, calm, mystery, dramatic, happy) into <workspace>/04_SHARED_ASSETS/.
 
 Usage:
     python synth_audio_pack.py --workspace .
@@ -161,6 +161,319 @@ def make_swoosh_snap() -> np.ndarray:
     return sw + snap
 
 
+def make_boom_impact() -> np.ndarray:
+    """Deep cinematic sub-bass impact hit for dramatic twists, warnings & shocking stats."""
+    dur = 0.72
+    t = np.linspace(0, dur, int(SR * dur), endpoint=False)
+    freq = 115 * np.exp(-t * 9.0) + 34.0
+    phase = 2 * np.pi * np.cumsum(freq) / SR
+    sub = np.sin(phase) * np.exp(-t * 4.2) * (1 - np.exp(-t * 500))
+    rng = np.random.default_rng(77)
+    n = rng.normal(0, 1, len(t))
+    b, a = butter(3, [80 / (SR / 2), 1400 / (SR / 2)], btype="band")
+    punch = filtfilt(b, a, n) * np.exp(-t * 22.0) * 0.45
+    return sub * 0.85 + punch
+
+
+def make_mystery_chime() -> np.ndarray:
+    """Ethereal glassy minor bell shimmer for mystery, curiosity & mind-blown reveals."""
+    dur = 0.85
+    t = np.linspace(0, dur, int(SR * dur), endpoint=False)
+    sig = np.zeros_like(t)
+    notes = [(0.00, 880.00), (0.07, 1046.50), (0.14, 1318.51), (0.21, 1975.53)]  # Am9 glass bell
+    for onset, f in notes:
+        lt = np.maximum(0.0, t - onset)
+        gate = (t >= onset).astype(np.float64)
+        env = gate * np.exp(-lt * 4.8) * (1 - np.exp(-lt * 400))
+        sig += env * (0.65 * np.sin(2 * np.pi * f * lt) + 0.25 * np.sin(2 * np.pi * f * 2.003 * lt))
+    return sig
+
+
+def make_chime_calm() -> np.ndarray:
+    """Warm soft harp/bell major chord for health, mindfulness & calm informational transitions."""
+    dur = 0.78
+    t = np.linspace(0, dur, int(SR * dur), endpoint=False)
+    sig = np.zeros_like(t)
+    notes = [(0.00, 523.25), (0.06, 659.25), (0.12, 783.99), (0.18, 987.77)]  # Cmaj7 warm harp
+    for onset, f in notes:
+        lt = np.maximum(0.0, t - onset)
+        gate = (t >= onset).astype(np.float64)
+        env = gate * np.exp(-lt * 5.2) * (1 - np.exp(-lt * 320))
+        sig += env * (0.72 * np.sin(2 * np.pi * f * lt) + 0.18 * np.sin(2 * np.pi * f * 2 * lt))
+    b, a = butter(3, 3200 / (SR / 2), btype="low")
+    return filtfilt(b, a, sig)
+
+
+def make_tick_clock() -> np.ndarray:
+    """Crisp mechanical double tick-tock for suspense, countdowns & urgency beats."""
+    dur = 0.42
+    t = np.linspace(0, dur, int(SR * dur), endpoint=False)
+    sig = np.zeros_like(t)
+    rng = np.random.default_rng(31)
+    n = rng.normal(0, 1, len(t))
+    for onset, freq in [(0.01, 2200.0), (0.21, 1750.0)]:
+        lt = np.maximum(0.0, t - onset)
+        gate = (t >= onset).astype(np.float64)
+        sig += gate * (0.7 * np.sin(2 * np.pi * freq * lt) + 0.3 * n) * np.exp(-lt * 130)
+    return sig
+
+
+def make_glitch_zap() -> np.ndarray:
+    """Snappy digital glitch-zap for tech, AI tricks & myth-busting pattern interrupts."""
+    dur = 0.24
+    t = np.linspace(0, dur, int(SR * dur), endpoint=False)
+    rng = np.random.default_rng(55)
+    # Stepped FM digital stutter
+    step_idx = (t / 0.024).astype(int)
+    freqs = np.array([1400, 420, 2100, 680, 3100, 920, 1800, 510, 2600, 740])[step_idx % 10]
+    phase = 2 * np.pi * np.cumsum(freqs) / SR
+    tone = np.tanh(2.2 * np.sin(phase)) * 0.55
+    burst = rng.normal(0, 0.35, len(t))
+    b, a = butter(3, [900 / (SR / 2), 6200 / (SR / 2)], btype="band")
+    env = np.sin(np.pi * (t / dur)) ** 0.7
+    return filtfilt(b, a, tone + burst) * env
+
+
+def make_exciting_action_bgm(dur: float = 48.0) -> np.ndarray:
+    """132 BPM energetic action/news/hook pulse with driving bass, punchy groove & rising arp."""
+    n = int(SR * dur)
+    bpm = 132.0
+    beat = 60.0 / bpm
+    step = beat / 2.0  # 8th note
+    # Em -> C -> G -> D energetic progression
+    chords = [
+        [164.81, 196.00, 246.94, 329.63],
+        [130.81, 164.81, 196.00, 261.63],
+        [196.00, 246.94, 293.66, 392.00],
+        [146.83, 185.00, 220.00, 293.66],
+    ]
+    out = np.zeros(n, dtype=np.float64)
+    rng = np.random.default_rng(132)
+
+    for si in range(int(dur / step)):
+        s = int(si * step * SR)
+        chord = chords[(si // 8) % len(chords)]
+        # Driving 8th-note sub/synth bass
+        blen = min(int(0.19 * SR), n - s)
+        lt = np.linspace(0, blen / SR, blen, endpoint=False)
+        bf = chord[0] / 2.0
+        bvel = 0.34 if si % 2 == 0 else 0.22
+        out[s : s + blen] += bvel * np.tanh(1.5 * np.sin(2 * np.pi * bf * lt)) * np.exp(-lt * 11.0) * (1 - np.exp(-lt * 500))
+        # Energetic ascending arpeggio pluck
+        plen = min(int(0.16 * SR), n - s)
+        lt2 = np.linspace(0, plen / SR, plen, endpoint=False)
+        af = chord[si % 4] * 2.0
+        avel = 0.22 if si % 4 in (0, 3) else 0.13
+        out[s : s + plen] += avel * (np.sin(2 * np.pi * af * lt2) + 0.3 * np.sin(4 * np.pi * af * lt2)) * np.exp(-lt2 * 18.0) * (1 - np.exp(-lt2 * 600))
+        # Crisp energetic offbeat hat
+        if si % 2 == 1:
+            hlen = min(int(0.05 * SR), n - s)
+            lt3 = np.linspace(0, hlen / SR, hlen, endpoint=False)
+            out[s : s + hlen] += 0.08 * rng.normal(0, 1, hlen) * np.exp(-lt3 * 85)
+
+    for bi in range(int(dur / beat)):
+        s = int(bi * beat * SR)
+        klen = min(int(0.14 * SR), n - s)
+        lt = np.linspace(0, klen / SR, klen, endpoint=False)
+        kfreq = 52 + 105 * np.exp(-lt * 40)
+        kphase = 2 * np.pi * np.cumsum(kfreq) / SR
+        out[s : s + klen] += 0.34 * np.sin(kphase) * np.exp(-lt * 20) * (1 - np.exp(-lt * 700))
+        if bi % 2 == 1:
+            clen = min(int(0.085 * SR), n - s)
+            lt2 = np.linspace(0, clen / SR, clen, endpoint=False)
+            out[s : s + clen] += 0.13 * rng.normal(0, 1, clen) * np.exp(-lt2 * 48)
+
+    b, a = butter(3, 2400 / (SR / 2), btype="low")
+    warm = filtfilt(b, a, out)
+    fade = int(0.45 * SR)
+    warm[:fade] *= np.linspace(0, 1, fade)
+    warm[-fade:] *= np.linspace(1, 0, fade)
+    return warm
+
+
+def make_calm_ambient_bgm(dur: float = 48.0) -> np.ndarray:
+    """76 BPM warm Rhodes & silky ambient pad for health, psychology, nature & reflective topics."""
+    n = int(SR * dur)
+    # Cmaj9 -> Am9 -> Fmaj9 -> G6 warm chords
+    chords = [
+        [261.63, 329.63, 392.00, 493.88, 587.33],
+        [220.00, 261.63, 329.63, 392.00, 493.88],
+        [174.61, 220.00, 261.63, 329.63, 392.00],
+        [196.00, 246.94, 293.66, 329.63, 440.00],
+    ]
+    out = np.zeros(n, dtype=np.float64)
+    chord_len = 6.0
+    for ci in range(int(dur / chord_len)):
+        s = int(ci * chord_len * SR)
+        e = min(n, int((ci + 1) * chord_len * SR))
+        lt = np.linspace(0, (e - s) / SR, e - s, endpoint=False)
+        env = np.minimum(1.0, lt / 1.1) * np.minimum(1.0, ((e - s) / SR - lt) / 1.1)
+        chord = chords[ci % len(chords)]
+        seg = np.zeros(e - s)
+        for fi, f in enumerate(chord):
+            # Subtle warm chorusing detune
+            seg += 0.14 * (np.sin(2 * np.pi * f * lt) + 0.5 * np.sin(2 * np.pi * (f * 1.002) * lt))
+            # Soft Rhodes bell attack staggered gently per note
+            onset = fi * 0.14
+            nt = np.maximum(0.0, lt - onset)
+            ngate = (lt >= onset).astype(np.float64)
+            seg += ngate * 0.10 * np.sin(2 * np.pi * f * nt) * np.exp(-nt * 1.4) * (1 - np.exp(-nt * 200))
+        # Warm soft root bass
+        seg += 0.24 * np.sin(2 * np.pi * (chord[0] / 2.0) * lt)
+        out[s:e] += seg * env
+
+    b, a = butter(3, 1500 / (SR / 2), btype="low")
+    silky = filtfilt(b, a, out)
+    fade = int(0.8 * SR)
+    silky[:fade] *= np.linspace(0, 1, fade)
+    silky[-fade:] *= np.linspace(1, 0, fade)
+    return silky
+
+
+def make_mystery_suspense_bgm(dur: float = 48.0) -> np.ndarray:
+    """92 BPM investigative mystery drone + muted marimba motif + subtle clock-tick tension."""
+    n = int(SR * dur)
+    bpm = 92.0
+    beat = 60.0 / bpm
+    step = beat / 2.0
+    # Am -> Fm -> Dm -> E7sus subtle mysterious progression
+    roots = [110.00, 87.31, 73.42, 82.41]
+    motifs = [
+        [220.00, 261.63, 311.13, 329.63],  # A-C-Eb-E mysterious
+        [174.61, 207.65, 261.63, 293.66],
+        [146.83, 174.61, 220.00, 261.63],
+        [164.81, 207.65, 246.94, 293.66],
+    ]
+    out = np.zeros(n, dtype=np.float64)
+    rng = np.random.default_rng(92)
+
+    # Deep breathing sub drone per 4-beat bar
+    bar_len = beat * 8.0
+    for bi in range(int(dur / bar_len) + 1):
+        s = int(bi * bar_len * SR)
+        e = min(n, int((bi + 1) * bar_len * SR))
+        if e <= s:
+            break
+        lt = np.linspace(0, (e - s) / SR, e - s, endpoint=False)
+        env = np.minimum(1.0, lt / 0.8) * np.minimum(1.0, ((e - s) / SR - lt) / 0.8)
+        r = roots[bi % len(roots)]
+        lfo = 0.85 + 0.15 * np.sin(2 * np.pi * 0.35 * lt)
+        out[s:e] += (0.34 * np.sin(2 * np.pi * (r / 2.0) * lt) + 0.18 * np.sin(2 * np.pi * r * lt) + 0.10 * np.sin(2 * np.pi * (r * 1.5) * lt)) * env * lfo
+
+    # Muted woody marimba pulse + soft suspense tick
+    for si in range(int(dur / step)):
+        s = int(si * step * SR)
+        bar_i = (si // 16) % len(motifs)
+        if si % 2 == 0 or si % 8 == 5:
+            mlen = min(int(0.26 * SR), n - s)
+            lt = np.linspace(0, mlen / SR, mlen, endpoint=False)
+            mf = motifs[bar_i][(si // 2 + si % 3) % 4] * 2.0
+            out[s : s + mlen] += 0.18 * np.sin(2 * np.pi * mf * lt) * np.exp(-lt * 13.0) * (1 - np.exp(-lt * 400))
+        if si % 4 in (0, 2):
+            tlen = min(int(0.03 * SR), n - s)
+            lt2 = np.linspace(0, tlen / SR, tlen, endpoint=False)
+            out[s : s + tlen] += 0.07 * rng.normal(0, 1, tlen) * np.exp(-lt2 * 120)
+
+    b, a = butter(3, 1700 / (SR / 2), btype="low")
+    dark = filtfilt(b, a, out)
+    fade = int(0.6 * SR)
+    dark[:fade] *= np.linspace(0, 1, fade)
+    dark[-fade:] *= np.linspace(1, 0, fade)
+    return dark
+
+
+def make_dramatic_cinematic_bgm(dur: float = 48.0) -> np.ndarray:
+    """88 BPM cinematic string swells & deep pulse for warnings, history & serious science."""
+    n = int(SR * dur)
+    bpm = 88.0
+    beat = 60.0 / bpm
+    # Dm -> Bb -> F -> C epic cinematic chords
+    chords = [
+        [146.83, 174.61, 220.00, 293.66],
+        [116.54, 174.61, 233.08, 293.66],
+        [174.61, 220.00, 261.63, 349.23],
+        [130.81, 196.00, 261.63, 329.63],
+    ]
+    out = np.zeros(n, dtype=np.float64)
+    chord_len = beat * 8.0
+    for ci in range(int(dur / chord_len) + 1):
+        s = int(ci * chord_len * SR)
+        e = min(n, int((ci + 1) * chord_len * SR))
+        if e <= s:
+            break
+        lt = np.linspace(0, (e - s) / SR, e - s, endpoint=False)
+        env = np.minimum(1.0, lt / 0.9) * np.minimum(1.0, ((e - s) / SR - lt) / 0.9)
+        chord = chords[ci % len(chords)]
+        seg = np.zeros(e - s)
+        for f in chord:
+            # Layered warm string harmonics with gentle vibrato
+            vib = 1.0 + 0.0025 * np.sin(2 * np.pi * 4.5 * lt)
+            seg += 0.14 * (np.sin(2 * np.pi * f * vib * lt) + 0.35 * np.sin(2 * np.pi * f * 2 * lt) + 0.15 * np.sin(2 * np.pi * f * 3 * lt))
+        seg += 0.32 * np.sin(2 * np.pi * (chord[0] / 2.0) * lt)
+        out[s:e] += seg * env
+
+    # Deep slow cinematic timpani/sub pulse every 2 beats
+    for bi in range(0, int(dur / beat), 2):
+        s = int(bi * beat * SR)
+        klen = min(int(0.32 * SR), n - s)
+        lt = np.linspace(0, klen / SR, klen, endpoint=False)
+        kf = 48 + 42 * np.exp(-lt * 18)
+        kp = 2 * np.pi * np.cumsum(kf) / SR
+        out[s : s + klen] += 0.30 * np.sin(kp) * np.exp(-lt * 8.5) * (1 - np.exp(-lt * 400))
+
+    b, a = butter(3, 1800 / (SR / 2), btype="low")
+    epic = filtfilt(b, a, out)
+    fade = int(0.6 * SR)
+    epic[:fade] *= np.linspace(0, 1, fade)
+    epic[-fade:] *= np.linspace(1, 0, fade)
+    return epic
+
+
+def make_happy_lifestyle_bgm(dur: float = 48.0) -> np.ndarray:
+    """112 BPM bright warm marimba/kalimba feel-good groove for pets, food & daily life hacks."""
+    n = int(SR * dur)
+    bpm = 112.0
+    beat = 60.0 / bpm
+    step = beat / 2.0
+    # G -> D -> Em -> C cheerful progression
+    chords = [
+        [196.00, 246.94, 293.66, 392.00],
+        [146.83, 220.00, 293.66, 369.99],
+        [164.81, 196.00, 246.94, 329.63],
+        [130.81, 196.00, 261.63, 329.63],
+    ]
+    out = np.zeros(n, dtype=np.float64)
+    rng = np.random.default_rng(112)
+    pattern = [0, 2, 1, 3, 2, 1, 3, 2]
+
+    for si in range(int(dur / step)):
+        s = int(si * step * SR)
+        chord = chords[(si // 8) % len(chords)]
+        # Cheerful marimba/kalimba melody
+        if si % 8 in (0, 2, 3, 5, 6):
+            mlen = min(int(0.24 * SR), n - s)
+            lt = np.linspace(0, mlen / SR, mlen, endpoint=False)
+            nf = chord[pattern[si % 8]] * 2.0
+            out[s : s + mlen] += 0.24 * (np.sin(2 * np.pi * nf * lt) + 0.2 * np.sin(4 * np.pi * nf * lt)) * np.exp(-lt * 13.0) * (1 - np.exp(-lt * 550))
+        # Warm soft bass on beats 1 & 3
+        if si % 4 == 0:
+            blen = min(int(0.32 * SR), n - s)
+            lt = np.linspace(0, blen / SR, blen, endpoint=False)
+            out[s : s + blen] += 0.28 * np.sin(2 * np.pi * (chord[0] / 2.0) * lt) * np.exp(-lt * 7.0) * (1 - np.exp(-lt * 400))
+        # Gentle light shaker
+        if si % 2 == 1:
+            slen = min(int(0.06 * SR), n - s)
+            lt = np.linspace(0, slen / SR, slen, endpoint=False)
+            out[s : s + slen] += 0.055 * rng.normal(0, 1, slen) * np.exp(-lt * 65)
+
+    b, a = butter(3, 2800 / (SR / 2), btype="low")
+    sunny = filtfilt(b, a, out)
+    fade = int(0.5 * SR)
+    sunny[:fade] *= np.linspace(0, 1, fade)
+    sunny[-fade:] *= np.linspace(1, 0, fade)
+    return sunny
+
+
 def make_tiktok_upbeat_bgm(dur: float = 20.0) -> np.ndarray:
     """Bright bouncy 124 BPM funky pop groove built specifically for <=15s TikTok Basket clips."""
     n = int(SR * dur)
@@ -292,20 +605,35 @@ def main():
     sfx_dir = ws / "04_SHARED_ASSETS" / "SFX"
     bgm_dir = ws / "04_SHARED_ASSETS" / "BGM"
 
-    print("Synthesizing starter SFX & BGM pack...")
+    print("Synthesizing 16 Studio SFX & 7 Mood BGM loops...")
+    # Transitions & Core
     save_wav(sfx_dir / "whoosh.wav", make_whoosh(), args.force)
-    save_wav(sfx_dir / "pop.wav", make_pop(), args.force)
-    save_wav(sfx_dir / "ding.wav", make_ding(), args.force)
+    save_wav(sfx_dir / "swoosh_snap.wav", make_swoosh_snap(), args.force)
     save_wav(sfx_dir / "riser.wav", make_riser(), args.force)
-    save_wav(sfx_dir / "vinyl_stop.wav", make_vinyl_stop(), args.force)
     save_wav(sfx_dir / "click.wav", make_click(), args.force)
+    # Emphasis, Twists & Drama
+    save_wav(sfx_dir / "vinyl_stop.wav", make_vinyl_stop(), args.force)
+    save_wav(sfx_dir / "boom_impact.wav", make_boom_impact(), args.force)
+    save_wav(sfx_dir / "glitch_zap.wav", make_glitch_zap(), args.force)
+    save_wav(sfx_dir / "tick_clock.wav", make_tick_clock(), args.force)
+    # Positives, Facts, Mystery & Calm
+    save_wav(sfx_dir / "pop.wav", make_pop(), args.force)
+    save_wav(sfx_dir / "pop_double.wav", make_pop_double(), args.force)
+    save_wav(sfx_dir / "ding.wav", make_ding(), args.force)
+    save_wav(sfx_dir / "sparkle.wav", make_sparkle(), args.force)
+    save_wav(sfx_dir / "mystery_chime.wav", make_mystery_chime(), args.force)
+    save_wav(sfx_dir / "chime_calm.wav", make_chime_calm(), args.force)
+    # Playful / TikTok Shop
     save_wav(sfx_dir / "boing.wav", make_boing(), args.force)
     save_wav(sfx_dir / "cash_register.wav", make_cash_register(), args.force)
-    save_wav(sfx_dir / "sparkle.wav", make_sparkle(), args.force)
-    save_wav(sfx_dir / "pop_double.wav", make_pop_double(), args.force)
-    save_wav(sfx_dir / "swoosh_snap.wav", make_swoosh_snap(), args.force)
+    # 7 Mood-Based BGM Loops
     save_wav(bgm_dir / "tech_pulse_default.wav", make_tech_bgm(48.0), args.force)
+    save_wav(bgm_dir / "exciting_action.wav", make_exciting_action_bgm(48.0), args.force)
     save_wav(bgm_dir / "tiktok_upbeat_fun.wav", make_tiktok_upbeat_bgm(20.0), args.force)
+    save_wav(bgm_dir / "calm_ambient.wav", make_calm_ambient_bgm(48.0), args.force)
+    save_wav(bgm_dir / "mystery_suspense.wav", make_mystery_suspense_bgm(48.0), args.force)
+    save_wav(bgm_dir / "dramatic_cinematic.wav", make_dramatic_cinematic_bgm(48.0), args.force)
+    save_wav(bgm_dir / "happy_lifestyle.wav", make_happy_lifestyle_bgm(48.0), args.force)
 
 
 if __name__ == "__main__":

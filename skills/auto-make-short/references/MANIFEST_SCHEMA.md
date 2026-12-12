@@ -9,7 +9,7 @@ Every episode folder (`03_EPISODES/EPxx_Slug/`) contains a `manifest.json` contr
 | `episode_id` | string | Unique episode code (e.g., `"EP01"`). |
 | `title` | string | Human-readable episode title. |
 | `clip_format` | string | `"short_standard"` (default), `"yt_shorts_series"` (multi-scene continuous), `"tiktok_affiliate"` (TikTok Shop basket), or `"custom"`. Controls which section in `EPISODE_LOG.md` receives the episode entry. |
-| `credit_profile` | string | Optional Google Flow budget tier: `"eco"` (default for standard/affiliate, max 2 clips / 25 cr), `"balanced"` (max 3 clips / 45 cr), or `"series"` (default for `yt_shorts_series`, max 5 clips / 80 cr). |
+| `credit_profile` | string | Google Flow budget tier: `"zero"` (0 cr — 100% real HD footage & screen capture, no AI label), `"eco"` (max 2 clips / 25 cr), `"balanced"` (max 3 clips / 45 cr), or `"series"` (max 5 clips / 80 cr). |
 | `target_channel` | string | Optional YouTube channel profile key defined in `config.json -> youtube_upload.channels` (e.g., `"tech"`, `"health"`, `"story"`). Routes upload, default category, privacy, and `EPISODE_LOG.md` channel tag automatically. |
 | `pillar` | string | Content pillar tag (`"1_Gadget_Affiliate"`, `"2_AI_Trick"`, `"3_Tech_Story"`, `"4_Custom"`). |
 | `summary_note` | string | Concise 1-line note recorded automatically in `01_BRANDING_AND_PLAN/EPISODE_LOG.md` (angle, visual mix, hook, or continuity note). |
@@ -19,7 +19,8 @@ Every episode folder (`03_EPISODES/EPxx_Slug/`) contains a `manifest.json` contr
 | `tiktok_only_cta` | boolean | Optional (default `false`). Keep `false` for cross-platform clean narration; set `true` only if the user explicitly wants TikTok-specific basket wording inside voiceover audio. |
 | `hook_headline` | string | 1–2 line Hook box displayed on opening shots (use `\n` for balanced 2-line break). |
 | `hook_headline_until_sec` | number | Hide Hook headline after this timestamp (default `3.8`). |
-| `bgm` | string | Workspace-relative path to instrumental BGM (default `"04_SHARED_ASSETS/BGM/tech_pulse_default.wav"`). |
+| `bgm_mood` | string | Recommended mood shorthand auto-selecting royalty-free BGM: `"tech"`, `"exciting"`, `"fun"`, `"calm"`, `"mystery"`, `"dramatic"`, or `"happy"`. |
+| `bgm` | string | Optional explicit workspace-relative path to instrumental BGM (overrides `bgm_mood`; default `"04_SHARED_ASSETS/BGM/tech_pulse_default.wav"`). |
 | `bgm_volume_db` | number | BGM mix level in dB (default `-24.0`). |
 | `disable_bgm` | boolean | Optional; set `true` to disable BGM completely. |
 | `channel_handle` | string | Optional subtle handle watermark inside Safe Zone. |
@@ -50,5 +51,5 @@ Every episode folder (`03_EPISODES/EPxx_Slug/`) contains a `manifest.json` contr
 | `subtitle_text` | string | Optional display-only override (e.g., tighter wording) without altering spoken audio. |
 | `highlight_words` | string[] | Substrings highlighted in yellow (`#FFE600`) or cyan (`#00E5FF`). |
 | `highlight_color` | string | `"yellow"` (default) or `"cyan"`. |
-| `sfx` | string | `"none"`, `"whoosh"`, `"pop"`, `"ding"`, `"riser"`, `"vinyl_stop"`, `"click"`. |
+| `sfx` | string | `"none"`, `"whoosh"`, `"swoosh_snap"`, `"riser"`, `"click"`, `"vinyl_stop"`, `"boom_impact"`, `"glitch_zap"`, `"tick_clock"`, `"pop"`, `"pop_double"`, `"ding"`, `"sparkle"`, `"mystery_chime"`, `"chime_calm"`, `"boing"`, `"cash_register"`. |
 | `visual_cue` | object | `{"type": "none"}` \| `{"type": "badge", "x": 490, "y": 410, "color": "#FFE600", "label": "งบหลักร้อย!"}` \| `{"type": "arrow", "x": 500, "y": 760, "label": "คลิกตรงนี้"}` \| `{"type": "circle", "x": 500, "y": 790, "radius": 130, "label": "จุดสำคัญ"}`. |

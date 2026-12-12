@@ -51,10 +51,10 @@ Reference standards enforced by `auto-make-short` for high-retention vertical vi
 
 | Track | Level | Rule |
 | :--- | :---: | :--- |
-| **Main Voiceover** | `-14 LUFS` | Trim head/tail silence and mid-sentence dead air > `0.24s`; keep snappy Shorts cadence (`1.15x–1.22x` pitch-preserved). |
+| **Main Voiceover** | `-14 LUFS` | **Unbroken Continuous Mode (0 chops):** Gemini 2.5 Flash TTS (`1.20x`), continuous single-pass `edge-tts`, or gentle `-46dB` outer-edge-trimmed Flow Voice with micro-fades — NEVER chop Thai final syllables! |
 | **Flow Native Ambient** | `-18 dB` | Preserve genuine AI-generated environmental SFX on `ai_video` shots (`keep_ambient_audio: true`) when no conflicting speech exists. |
-| **Background Music (BGM)** | `-24 dB` | Instrumental only (zero vocals), warm low-passed so it never masks speech. |
-| **Transition SFX** | `-14 dB` | Use sparingly (`whoosh`, `pop`, `ding`, `vinyl_stop`, `click`) strictly on key hook/twist/reveal transitions. |
+| **Background Music (BGM)** | `-24 dB` | Instrumental only (zero vocals), warm low-passed — **pick `bgm_mood` matching the topic** (`tech`, `exciting`, `fun`, `calm`, `mystery`, `dramatic`, `happy`). |
+| **Transition & Mood SFX** | `-14 dB` | Match the emotion (`whoosh`, `swoosh_snap`, `riser`, `boom_impact`, `vinyl_stop`, `glitch_zap`, `tick_clock`, `pop`, `pop_double`, `ding`, `sparkle`, `mystery_chime`, `chime_calm`, `boing`, `cash_register`, `click`). |
 | **Third-Party Demo Clips** | **Muted 100%** | Always mute `yt_clip` / `stock_video` source audio. |
 
 ---

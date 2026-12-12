@@ -65,7 +65,7 @@ def synthesize_gemini_tts_api(script_path: Path, cfg: dict, voice_override: str 
 
     lines = [
         ln.strip()
-        for ln in script_path.read_text(encoding="utf-8").splitlines()
+        for ln in script_path.read_text(encoding="utf-8-sig").splitlines()
         if ln.strip() and not ln.strip().startswith("#")
     ]
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
@@ -107,14 +107,37 @@ def synthesize_gemini_tts_api(script_path: Path, cfg: dict, voice_override: str 
 
 
 async def build_edge_tts(script_path: Path, out_dir: Path, voice_name: str, rate: str, gap_sec: float, keep_silence: bool) -> float:
+    """Synthesize smooth UNBROKEN continuous edge-tts narration (zero per-line chopping)
+    and align visual/subtitle cuts strictly to natural breath pauses via align_voice_audio.py.
+    Falls back cleanly to soft-faded per-line stitch only if single-pass synthesis fails."""
     import edge_tts
 
     raw_lines = [
         line.strip()
-        for line in script_path.read_text(encoding="utf-8").splitlines()
+        for line in script_path.read_text(encoding="utf-8-sig").splitlines()
         if line.strip() and not line.strip().startswith("#")
     ]
     out_dir.mkdir(parents=True, exist_ok=True)
+    ep_dir = script_path.parent
+    raw_mp3_full = out_dir / "raw_source.mp3"
+
+    # Primary: single unbroken reading so Thai intonation, tone flow, and endings stay 100% smooth
+    try:
+        full_text = "\n".join(raw_lines)
+        await edge_tts.Communicate(text=full_text, voice=voice_name, rate=rate).save(str(raw_mp3_full))
+        if raw_mp3_full.exists() and raw_mp3_full.stat().st_size > 2048:
+            _, _, _, final_dur = align_and_export(
+                ep_dir,
+                raw_mp3_full,
+                gap_sec=gap_sec,
+                speed=1.0,  # rate is already applied natively by edge-tts
+                source_label=f"edge-tts-continuous:{voice_name}({rate})",
+                continuous=True,
+            )
+            return final_dur
+    except Exception as exc:
+        print(f"  [WARN] Continuous edge-tts single-pass failed ({exc}); using smooth faded line stitch fallback.")
+
     out_mp3 = out_dir / "voiceover.mp3"
     out_srt = out_dir / "subtitles.srt"
     out_json = out_dir / "timings.json"
@@ -128,18 +151,22 @@ async def build_edge_tts(script_path: Path, out_dir: Path, voice_name: str, rate
         processed_wavs, timings, cursor = [], [], 0.0
         for idx, line in enumerate(raw_lines, start=1):
             raw_mp3 = tmp_path / f"line_{idx:02d}_raw.mp3"
+            trim_wav = tmp_path / f"line_{idx:02d}_trim.wav"
             clean_wav = tmp_path / f"line_{idx:02d}.wav"
             await edge_tts.Communicate(text=line, voice=voice_name, rate=rate).save(str(raw_mp3))
+            # Gentle outer-edge-only trim (-48dB, NEVER mid-sentence stop_periods=-1) + micro-fades
             af = (
                 "aformat=sample_rates=44100:channel_layouts=mono"
                 if keep_silence
-                else "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-42dB,areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-42dB,areverse,aformat=sample_rates=44100:channel_layouts=mono"
+                else "silenceremove=start_periods=1:start_duration=0.02:start_threshold=-48dB,areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-48dB,areverse,apad=pad_dur=0.04,aformat=sample_rates=44100:channel_layouts=mono"
             )
-            run_ffmpeg(["-i", str(raw_mp3), "-af", af, str(clean_wav)])
-            dur = get_duration(clean_wav)
+            run_ffmpeg(["-i", str(raw_mp3), "-af", af, str(trim_wav)])
+            dur = get_duration(trim_wav)
             if dur < 0.15:
-                run_ffmpeg(["-i", str(raw_mp3), "-ar", "44100", "-ac", "1", str(clean_wav)])
-                dur = get_duration(clean_wav)
+                run_ffmpeg(["-i", str(raw_mp3), "-ar", "44100", "-ac", "1", str(trim_wav)])
+                dur = get_duration(trim_wav)
+            fade_out_st = max(0.0, dur - 0.025)
+            run_ffmpeg(["-i", str(trim_wav), "-af", f"afade=t=in:st=0:d=0.012,afade=t=out:st={fade_out_st:.4f}:d=0.025", str(clean_wav)])
 
             start_t, end_t = cursor, cursor + dur
             is_last = idx == len(raw_lines)
@@ -166,7 +193,7 @@ async def build_edge_tts(script_path: Path, out_dir: Path, voice_name: str, rate
             timings[-1]["clip_end"] = round(final_dur, 4)
             timings[-1]["clip_duration"] = round(final_dur - timings[-1]["clip_start"], 4)
         out_json.write_text(
-            json.dumps({"total_duration": round(final_dur, 4), "voice": voice_name, "rate": rate, "gap_sec": gap_sec, "line_count": len(timings), "lines": timings}, ensure_ascii=False, indent=2),
+            json.dumps({"total_duration": round(final_dur, 4), "voice": voice_name, "mode": "edge_smooth_faded", "rate": rate, "gap_sec": gap_sec, "line_count": len(timings), "lines": timings}, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
         return final_dur
