@@ -19,6 +19,7 @@ import json
 import subprocess
 import tempfile
 from pathlib import Path
+from PIL import Image
 
 from _common import find_chrome, load_config, resolve_workspace
 
@@ -215,9 +216,12 @@ def build_thumbnail_html(
 {font_css}
 * {{ box-sizing: border-box; }}
 html, body {{
-  margin: 0; padding: 0; width: 1080px; height: 1920px; overflow: hidden;
+  margin: 0; padding: 0; overflow: hidden;
   background: #070B14;
   font-family: 'KanitEB', 'Leelawadee UI', 'Noto Sans Thai', system-ui, sans-serif;
+}}
+.stage {{
+  position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #070B14;
 }}
 .bg {{
   position: absolute; inset: 0; width: 1080px; height: 1920px;
@@ -288,12 +292,14 @@ html, body {{
   box-shadow: 0 0 14px {accent_color};
 }}
 </style></head><body>
-  <img class="bg" src="{bg_data_uri}" />
-  <div class="vignette"></div>
-  <div class="scrim-top"></div>
-  <div class="scrim-bot"></div>
-  <div class="accent-bar"></div>
-  {body_blocks}
+  <div class="stage">
+    <img class="bg" src="{bg_data_uri}" />
+    <div class="vignette"></div>
+    <div class="scrim-top"></div>
+    <div class="scrim-bot"></div>
+    <div class="accent-bar"></div>
+    {body_blocks}
+  </div>
 </body></html>"""
 
 
@@ -367,18 +373,22 @@ def render_episode_thumbnail(
             [
                 chrome_exe, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
                 f"--user-data-dir={prof_dir}", "--force-device-scale-factor=1",
-                "--hide-scrollbars", "--window-size=1080,1920", f"--screenshot={raw_png}", html_path.as_uri(),
+                "--hide-scrollbars", "--window-size=1120,2080", f"--screenshot={raw_png}", html_path.as_uri(),
             ],
             capture_output=True, text=True, timeout=25, check=False,
         )
         if not raw_png.exists():
             raise RuntimeError(f"Chrome Headless failed to render thumbnail PNG: {raw_png}")
 
+        crop_png = tmp / "thumb_exact.png"
+        with Image.open(raw_png) as im:
+            im.convert("RGB").crop((0, 0, 1080, 1920)).save(crop_png, "PNG")
+
         # Convert to crisp <2 MB JPEG (YouTube Data API v3 max thumbnail size = 2 MB)
         qscale = max(2, min(8, int(round((100 - jpeg_q) / 2.5)) + 1))
-        run_ffmpeg(["-i", str(raw_png), "-q:v", str(qscale), str(ep_thumb_jpg)])
+        run_ffmpeg(["-i", str(crop_png), "-q:v", str(qscale), str(ep_thumb_jpg)])
         if ep_thumb_jpg.stat().st_size > 1_950_000:
-            run_ffmpeg(["-i", str(raw_png), "-q:v", "5", str(ep_thumb_jpg)])
+            run_ffmpeg(["-i", str(crop_png), "-q:v", "5", str(ep_thumb_jpg)])
 
         export_thumb_jpg.write_bytes(ep_thumb_jpg.read_bytes())
 

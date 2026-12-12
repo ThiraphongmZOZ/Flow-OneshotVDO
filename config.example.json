@@ -96,6 +96,7 @@
     "accent_yellow": "#FFE600",
     "accent_cyan": "#00E5FF",
     "cue_red": "#FF2D2D",
+    "progress_bar_style": "top_edge",
     "channel_watermark": ""
   },
   "thumbnail": {
