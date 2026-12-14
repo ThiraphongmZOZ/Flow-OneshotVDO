@@ -1,6 +1,11 @@
-# Auto Make Short — Production Workspace Rules
+# Auto Make Short & Series Short — Dual-Skill Video Studio Rules
 
-When the user gives any video topic, runs `/auto-make-short`, or asks to produce a vertical short video (YouTube Shorts / TikTok) in this workspace, **ALWAYS activate `skills/auto-make-short/SKILL.md`** and strictly follow every standard below:
+This workspace ships **TWO SEPARATE, specialized video skills** (auto-discovered via `.agents/skills.json` -> `skills/`):
+
+- **Skill 1 — `auto-make-short` (`skills/auto-make-short/SKILL.md`):** Use for standalone informational YouTube Shorts (`03_EPISODES/` + `01_BRANDING_AND_PLAN/EPISODE_LOG.md`, `0 cr` Zero-Flow or Hybrid + smooth Thai narration + 9:16 subtitles + 7 Mood BGMs) and dedicated `<= 15s` One-Shot TikTok Basket (`05_EXPORTS_READY/TikTok_Basket/`).
+- **Skill 2 — `series-short` (`skills/series-short/SKILL.md` — Google Flow Film Director v2):** Use whenever the user invokes `/series-short`, mentions `"series short"`, or asks in Thai/English for `"เขียนพล็อต"`, `"เขียนบทหนังสั้น AI"`, `"ทำสตอรี่บอร์ด"`, `"วางช็อต Google Flow"`, `"เช็กบท"`, `"ทำละครสั้น AI"`, `"เรื่องยาวต่อเนื่อง"`, `"ซีรีส์"`, `"จัดแสง/มุมกล้อง AI"`, `"วางเสียงหนังสั้น AI"`, or any **character-locked episodic AI short film / adventure / action series / viral micro-drama on Google Flow**. **ALWAYS keep long-form continuing series strictly separated from normal Shorts:** store projects in **`06_SERIES_PROJECTS/<Series_Slug>/Season_XX/SXXEXX_...`**, track cross-episode continuity/props/wardrobe in **`06_SERIES_PROJECTS/SERIES_MASTER_LOG.md`**, export to **`05_EXPORTS_READY/Series_Shorts/<Series_Slug>/Season_XX/`**, and enforce Story Plan Stop Gate, Tough Editor Pass, 3-Panel Flat-Lit Sheets + Clean Location Plates, 4-Part Lighting, 180° Axis + Damage/Prop Persistence Storyboard, Sequential Last-Frame / Jump To / Extend, 5-Layer Sound + 35mm Film Grain polish, and mandatory **`qa_1fps_motion.png` + `qa_cut_boundaries.png`** QA!
+
+Always route cleanly to the matching skill first! Below are the workspace standards for `auto-make-short` (and shared safety/credit/logging rules for both skills):
 
 ## 1. Interactive Pre-Flight Intake (Always Ask Missing Choices Before Producing)
 Before writing scripts or generating any media, check what the user has NOT specified yet and ask in ONE concise `ask_question` call (or numbered choices):

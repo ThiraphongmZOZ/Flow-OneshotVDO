@@ -60,7 +60,10 @@ def main():
         "04_SHARED_ASSETS/Flow_Library",
         "04_SHARED_ASSETS/Brand_Kit/fonts",
         "05_EXPORTS_READY/To_Publish",
+        "05_EXPORTS_READY/TikTok_Basket",
+        "05_EXPORTS_READY/Series_Shorts",
         "05_EXPORTS_READY/Published_Archive",
+        "06_SERIES_PROJECTS",
     ]
     for d in dirs:
         (ws / d).mkdir(parents=True, exist_ok=True)

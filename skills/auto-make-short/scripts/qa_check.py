@@ -194,9 +194,10 @@ def main():
         max_dur = float(manifest.get("max_duration_sec", qa_cfg.get("tiktok_max_duration_sec", 16.5)))
         max_single_shot = float(manifest.get("max_single_shot_sec", qa_cfg.get("tiktok_max_single_shot_sec", 8.5)))
     else:
-        min_dur = float(qa_cfg["min_duration_sec"])
-        max_dur = float(qa_cfg["max_duration_sec"])
-        max_single_shot = float(qa_cfg["max_single_shot_sec"])
+        min_dur = float(manifest.get("min_duration_sec", qa_cfg["min_duration_sec"]))
+        max_dur = float(manifest.get("max_duration_sec", qa_cfg["max_duration_sec"]))
+        default_max_shot = 8.5 if clip_format == "yt_shorts_series" else float(qa_cfg["max_single_shot_sec"])
+        max_single_shot = float(manifest.get("max_single_shot_sec", default_max_shot))
 
     if duration < min_dur:
         issues.append(f"Clip too short ({duration:.2f}s < {min_dur}s)")

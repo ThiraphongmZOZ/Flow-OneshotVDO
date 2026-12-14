@@ -1,7 +1,8 @@
-# Flow-OneshotVDO (`auto-make-short` v2.0)
+# Flow-OneshotVDO (`auto-make-short` + `series-short` v2.2)
 
-**Clone-and-Run Automated Vertical Video Studio (YouTube Shorts & `<= 15s` TikTok Basket — 9:16, 1080×1920)**  
-Auto-Discovered Workspace Rules (`AGENTS.md` + `.agents/skills.json`) + `0 cr` Zero-Flow / `10–20 cr` Eco Credit Guard + Unbroken Smooth Voiceover + **7 Mood BGMs & 16 SFX** + Portable Python/FFmpeg Engine
+**Clone-and-Run Dual-Skill Automated Vertical Video & AI Film Studio (9:16, 1080×1920)**  
+- **`auto-make-short`** — YouTube Shorts ความรู้/ข่าว/กระแส (`0 cr` Zero-Flow หรือ `Eco 10–20 cr`, เสียงพากย์ไทยต่อเนื่อง `0 chops`, 7 Mood BGMs + 16 SFX, ซับ & ปก 9:16) + โฟลว์แยก **TikTok ปักตะกร้า `<= 15 วิ`**
+- **`series-short` (Google Flow Film Director v2 + AI Video School)** — สตูดิโอ **หนังสั้น AI / ละครสั้นแนวตั้ง / ซีรีส์แอ็กชันต่อเนื่องเป็นตอนๆ บน Google Flow** ครบ 6 ขั้นตอน: Story Plan Stop Gate (ปัดตกพล็อตเดาง่าย) → เขียนบทสำหรับกล้อง AI + Tough Script Editor Pass → 3-Panel Character Sheet ไฟแบน + Clean Location Plate + ประโยคจัดแสง 4 ส่วน → สตอรี่บอร์ดล็อกแกน 180°/สายตา/ความเสียหายต่อเนื่อง → เจนแบบ Sequential Last-Frame / Jump To / Extend → เสียง 5 เลเยอร์ + J/L-Cut + เกรดสี 35mm Film Grain และตรวจ **`qa_1fps_motion.png` + `qa_cut_boundaries.png`** ส่งออกแยก `05_EXPORTS_READY/Series_Shorts/`
 
 โคลน Repo นี้มาเปิดใน **Antigravity / Claude Code / Cursor / Codex** แล้วใช้งานได้ทันทีโดยไม่ต้องก๊อปปี้กฎเพิ่ม! ส่งแค่ **"หัวข้อ"** → ระบบจะ **ถามรูปแบบคลิป + โหมดเครดิต (รวมโหมด `0 เครดิต` หาฟุตเทจจริง 100%) + ช่องปลายทาง** → **เลือก BGM/SFX ให้เข้าอารมณ์เรื่อง** → **พากย์เสียงไทยต่อเนื่องไร้รอยตัด (`0 chops`)** → **ปิดท้ายด้วยชวนกดติดตาม + คำถามชวนคอมเมนต์** → **เรนเดอร์ซับ 9:16 + ภาพปก 9:16 + ตรวจภาพครบทุกช็อต (`qa_all_shots.png`)** → **บันทึก `EPISODE_LOG.md` & `CREDIT_LEDGER.md`** ครบจบในรอบเดียว!
 
@@ -329,10 +330,14 @@ Flow-OneshotVDO/
 ├── plugin.json                              # Antigravity Plugin manifest (v2.0.0)
 ├── assets/logo.svg                          # Square high-contrast plugin logo
 ├── rules/AGENTS.md                          # กฎสำหรับโหมดติดตั้งแบบ Antigravity Plugin (ซิงก์ตรงกับ AGENTS.md)
-├── skills/auto-make-short/
-│   ├── SKILL.md                             # Runbook ผลิตคลิปอัตโนมัติครบวงจร v2.0 + All-Shot QA Loop
-│   ├── references/                          # CLIP_FORMATS, CREDIT_OPTIMIZATION, YOUTUBE_UPLOAD, VIDEO_CREATION_RULES, COPYRIGHT, QA, SCHEMA
-│   └── scripts/                             # setup_config, init_studio, credit_guard, generate_voice_srt, align_voice_audio, stitch_flow_voices, synth_audio_pack, render_overlays, render_thumbnail, compose_video, upload_youtube, qa_check...
+├── skills/
+│   ├── auto-make-short/                     # สกิลหลัก: YouTube Shorts (0 cr / Eco) + TikTok ปักตะกร้า (<= 15 วิ)
+│   │   ├── SKILL.md
+│   │   ├── references/
+│   │   └── scripts/
+│   └── series-short/                        # สกิลแยกใหม่: Google Flow Film Director v2 + AI Video School (หนังสั้น/ซีรีส์ AI)
+│       ├── SKILL.md                         # 6-Stage Locked-Decision Director Pipeline + 4 Modes (A/B/C/D)
+│       └── references/                      # STORY_AND_SCRIPT_PLAYBOOK, CINEMATOGRAPHY_AND_LIGHTING_BIBLE, GOOGLE_FLOW_AI_VIDEO_SCHOOL_GUIDE, PROMPT_BLUEPRINTS, SOUND_DESIGN_AND_POST_POLISH, SCRIPT_AND_STORYBOARD_TEMPLATES
 ├── templates/                               # EPISODE_LOG.md, Script_HCBR_Template.md, Content_Tracker.csv, studio_dashboard.html
 ├── examples/sample_manifest.json            # ตัวอย่าง manifest.json
 └── LICENSE                                  # MIT License

@@ -32,7 +32,20 @@ token.json
 *.mp3
 *.m4a
 qa_contact_sheet.png
+qa_all_shots.png
+qa_1fps_motion.png
+qa_cut_boundaries.png
+raw_1fps_audit.png
 qa_report.json
+
+# Heavy media & temp renders inside 06_SERIES_PROJECTS (keep .md bibles, plans, storyboards & scripts tracked)
+06_SERIES_PROJECTS/**/raw/
+06_SERIES_PROJECTS/**/work/
+06_SERIES_PROJECTS/**/keyframes/
+06_SERIES_PROJECTS/**/00_ASSETS/
+06_SERIES_PROJECTS/**/*.jpg
+06_SERIES_PROJECTS/**/*.jpeg
+06_SERIES_PROJECTS/**/*.png
 
 # OS / Editor noise
 .DS_Store
