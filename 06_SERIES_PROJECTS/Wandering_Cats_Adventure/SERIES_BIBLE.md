@@ -3,7 +3,8 @@
 
 - **Series ID:** `SER-02`
 - **Slug:** `Wandering_Cats_Adventure`
-- **Format:** Episodic Continuous AI Short Film Series (`9:16` Vertical Cinema — 28–45s/EP, 6 Episodes in Season 1)
+- **Format:** Episodic Continuous **Silent Cinema** AI Short Film Series (`9:16` Vertical Cinema — **~55–65s / 1 Minute per EP**, **7–8 Connected Shots with Mandatory Bridge Shots**, ZERO subtitles / ZERO voiceover — pure visual storytelling + 5-Layer Nature Foley & Score, 6 Episodes in Season 1)
+- **Smart Hybrid Production Budget (`~108–122 cr/EP` for full 1-minute episodes):** `Veo 3.1 - Lite (10 cr)` with Locked Static Tripod + Medium-Shot 2K Keyframes for 5–6 interior/ground/bridge shots + `Omni 1.2 Flash (24 cr)` strictly for 2–3 water/floating/tracking hero shots!
 - **Genre & Tone:** Cozy Live-Action Nature Adventure + Warm Comedy + Ghibli-Inspired Wonder (อบอุ่น ฟีลกู๊ด วิวธรรมชาติอลังการ ผสมความเปิ่นน่ารักจากนิสัยต่างขั้วของแมว 2 ตัว)
 - **Audio & Language Strategy (Global Viral Ready):** **Visual Storytelling + Real Cat Sounds (Purrs/Meows/Chirp) + 5-Layer Nature Foley & Cozy Ambience** (ไม่มีบทพูดภาษาคนเพื่อกันปัญหาปากขยับเบี้ยว และดูรู้เรื่องทั่วโลกทุกภาษา — สามารถเพิ่มเสียงบรรยาย/ซับความคิดสั้นๆ ใน Post ได้หากต้องการ)
 - **Base Cat Photo References:** Reused from `04_SHARED_ASSETS/Characters/Cat_Battle_Series/` (`Cat1_Shorthair_Refs/` & `Cat2_Longhair_Refs/`)

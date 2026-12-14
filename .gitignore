@@ -41,6 +41,8 @@ qa_report.json
 # Heavy media & temp renders inside 06_SERIES_PROJECTS (keep .md bibles, plans, storyboards & scripts tracked)
 06_SERIES_PROJECTS/**/raw/
 06_SERIES_PROJECTS/**/work/
+06_SERIES_PROJECTS/**/work_*/
+06_SERIES_PROJECTS/**/00_BENCHMARK*/
 06_SERIES_PROJECTS/**/keyframes/
 06_SERIES_PROJECTS/**/00_ASSETS/
 06_SERIES_PROJECTS/**/*.jpg

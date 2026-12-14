@@ -15,9 +15,9 @@ description: >-
   "จัดแสง/มุมกล้อง AI", "วางเสียงหนังสั้น AI", or "AI short film".
 ---
 
-# Series Short — Google Flow Film Director Studio (`v2.2`)
+# Series Short — Google Flow Film Director Studio (`v2.3`)
 
-Direct cinematic AI short films, viral vertical micro-dramas, and character-locked action series (`9:16` Shorts/Reels/TikTok or `16:9` widescreen) from raw idea to finished edit using a disciplined **locked-decision pipeline**:
+Direct cinematic AI short films, viral vertical micro-dramas, and character-locked episodic series (`9:16` Shorts/Reels/TikTok or `16:9` widescreen) from raw idea to finished edit using a disciplined **locked-decision pipeline**:
 
 ```text
 Story & Retention (STOP GATE) -> AI-Camera Script & Tough Editor Pass -> Story Elements & 4-Part Lighting DNA
@@ -84,7 +84,10 @@ Draft the script strictly for a literal AI camera, then IMMEDIATELY self-critiqu
    - **No music in video prompts** (place music strictly in edit timeline).
    - **Sparse, slow dialogue** (`~2 words/sec`, `<= 60 words / 30s` — cut words, NEVER pauses).
    - **One clear action change per visual beat** (2–4s cut beat or 1 coherent 5–8s physical beat — never cram 3 plot twists into 1 clip!).
-4. **Causal Completeness & Reaction Coverage:** Never skip the climax impact/knockdown beat between "fighting" and "enemy defeated"! Include listener reaction beats for dialogue J/L-cuts.
+4. **Causal Completeness, Mandatory Bridge Shots & 1-Minute Pacing (`55–65s`, `7–8 Shots`):**
+   - For episodic silent cinema series, target **~55–65 seconds (`7–8 connected shots`)** rather than cramming 4 major plot leaps into 28 seconds!
+   - **MANDATORY BRIDGE-SHOT RULE (Zero Teleportation!):** NEVER hard-cut straight across wardrobe swaps, backpack removal/restoration, room-to-exterior transitions, or climax knockdowns without an explicit **Visual Bridge Shot** showing cause-and-effect (e.g., *nudging crate on shelf -> crate fallen w/ map -> dragging out backpacks -> packing backpacks -> pushing barn door open -> walking outside*; or *arriving at river -> pulling floaties out of pack -> setup comedy -> stepping into floatie -> floating -> coming ashore & putting packs back on -> walking into storm*).
+   - Include listener/partner reaction beats for clean visual pacing and J/L-cut sound bridges.
 5. **Mandatory Tough Script Editor Pass (`Template 2`):** Replace coincidences with planted **Setup & Payoff**, trim bloat, flag **Damage & Prop Persistence** (crushed car, broken pole, spilled objects must persist into later scenes!), apply fixes, and output the **Continuity Check Report**.
 
 ---
@@ -118,9 +121,13 @@ Build the full **Shot-by-Shot Storyboard Table (`Template 3`)** before generatin
 ## Step 5: Sequential Google Flow Production & Dialogue Workflow
 
 Convert each approved storyboard shot into a **6-Part English Prompt** (`[Cinematography] + [Subject] + [Action] + [Context] + [4-Part Lighting & Style] + [Audio & Dialogue]`):
-1. **Credit-Smart Model Lock (ALWAYS `count = 1` / `x1`!):**
+1. **Empirically Proven `Smart Hybrid` Credit Routing (ALWAYS `count = 1` / `x1`!):**
    - Run `credit_guard.py check` before spending credits and `credit_guard.py record` immediately after every generation.
-   - Check live available models in Google Flow (`Omni 1.2 Flash` `5s=15 cr / 8s=24 cr`, `Veo 3.1 - Lite` `8s=10 cr`, `Veo 3.1 - Fast` `8s=20 cr`, `Veo 3.1 - Quality` `8s=100 cr`, `Veo 2 Fast` Extend `10 cr`).
+   - **FREE `0 cr` Visual Locking First:** Generate `2K 9:16` Clean Location Plates + Medium-Shot Start Keyframes (`subjects filling ~35–55% of frame!`) directly in Google Flow `รูปภาพ` (`Nano Banana 3`, **`0 cr` FREE**) attaching saved Characters + Plates before spending any video credits.
+   - **Smart Hybrid Video Model Routing (`~108–122 cr` per full 1-minute 8-shot episode!):**
+     - **`Veo 3.1 - Lite` (`10 cr`, `8s`, `Frames` Start Frame):** Use for **5–6 static-camera ground/interior/bridge/emotion shots** per episode! *Mandatory 4 Lite Guardrails:* (1) Medium-Shot 2K Start Keyframe (never tiny wide subjects), (2) **Locked Static Tripod (`ZERO zoom/pan`)**, (3) **1 gentle micro-action per shot** (sniff, slow blink, gentle paw pat, slow walk), (4) split complex actions into 2 simple Bridge Shots instead of forcing complex mid-air physics.
+     - **`Omni 1.2 Flash` (`24 cr`, `8s`, `Frames` Start Frame):** Reserve for **2–3 Hero Action / Water / Floating / Lateral-Tracking Shots** per episode (proven by A/B benchmark: water/floating/tracking shots stay 100% sharp on `Omni` while `Veo 3.1 - Lite` morphs on active water/tracking motion).
+     - **Reuse Spotless Existing Clips (`0 cr`)** whenever upgrading a 28s episode into a 1-minute cut by inserting only the missing `Veo 3.1 - Lite (10 cr)` Bridge Shots!
 2. **Sequential Continuity Strategy (NEVER Generate Disconnected Parallel Shots When Continuous!):**
    - **Opening Shot:** Generate `9:16` Start Keyframe from real character photos + Clean Location Plate (`0 video cr`) → **User Approves Start Frame** → Animate via **`Frames` (Start Frame)**.
    - **Subsequent Continuous Shots (`S2, S3, S4...`):** Generate **ONE SCENE AT A TIME in strict sequence** using:
